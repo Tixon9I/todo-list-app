@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using TodoListApp.Todo.DataAccess.Entities;
 
-namespace TodoListApp.WebApi;
+namespace TodoListApp.Todo.DataAccess.Data;
 
 public class TodoListDbContext : DbContext
 {
@@ -8,4 +9,7 @@ public class TodoListDbContext : DbContext
     : base(options)
     {
     }
+
+    public DbSet<TodoListEntity> TodoLists { get; set; } = null!;
+
 }

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\TodoListApp.Identity.DataAccess\TodoListApp.Identity.DataAccess.csproj" />
+      <ProjectReference Include="..\TodoListApp.Todo.DataAccess\TodoListApp.Todo.DataAccess.csproj" />
+      <ProjectReference Include="..\TodoListApp.WebApi.Models\TodoListApp.WebApi.Models.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="WebApiServices\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="AutoMapper" Version="13.0.1" />
+    </ItemGroup>
+
+</Project>

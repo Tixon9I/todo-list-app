@@ -1,20 +1,27 @@
 using Microsoft.EntityFrameworkCore;
+using TodoListApp.Services.DatabaseServices;
+using TodoListApp.Services.Interfaces;
+using TodoListApp.Services.Mappings;
+using TodoListApp.Todo.DataAccess.Data;
+using TodoListApp.Todo.DataAccess.Interfaces;
+using TodoListApp.Todo.DataAccess.Repositories;
 using TodoListApp.WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllers();
-
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<TodoListDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("TodoListDbConnection")));
+builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
+builder.Services.AddScoped<ITodoListDatabaseService, TodoListDatabaseService>();
+builder.Services.AddAutoMapper(typeof(TodoListProfile).Assembly);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseMiddleware<TodoListApp.WebApi.Middleware.ExceptionHandlingMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
