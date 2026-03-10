@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using TodoListApp.Services.DatabaseServices;
 using TodoListApp.Services.Interfaces;
@@ -5,17 +6,23 @@ using TodoListApp.Services.Mappings;
 using TodoListApp.Todo.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Interfaces;
 using TodoListApp.Todo.DataAccess.Repositories;
-using TodoListApp.WebApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<TodoListDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("TodoListDbConnection")));
 builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
+builder.Services.AddScoped<ITodoTaskRepository, TodoTaskRepository>();
 builder.Services.AddScoped<ITodoListDatabaseService, TodoListDatabaseService>();
+builder.Services.AddScoped<ITodoTaskDatabaseService, TodoTaskDatabaseService>();
 builder.Services.AddAutoMapper(typeof(TodoListProfile).Assembly);
 
 var app = builder.Build();

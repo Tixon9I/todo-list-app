@@ -9,7 +9,6 @@ public class TodoListProfile : Profile
     public TodoListProfile()
     {
         this.CreateMap<TodoList, TodoListEntity>();
-
         this.CreateMap<TodoListEntity, TodoListModel>();
     }
 }
