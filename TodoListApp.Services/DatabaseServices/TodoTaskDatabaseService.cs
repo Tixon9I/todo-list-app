@@ -92,4 +92,10 @@ public class TodoTaskDatabaseService : ITodoTaskDatabaseService
         this._taskRepository.Update(entity);
         await this._taskRepository.SaveChangesAsync();
     }
+
+    public async Task<IEnumerable<TodoTaskModel>> GetAssignedTasksAsync(string userId, TaskStatus? statusFilter = null, string? sortBy = null)
+    {
+        var todoTasks = await this._taskRepository.GetAssignedTasksAsync(userId, statusFilter, sortBy);
+        return this._mapper.Map<IEnumerable<TodoTaskModel>>(todoTasks);
+    }
 }

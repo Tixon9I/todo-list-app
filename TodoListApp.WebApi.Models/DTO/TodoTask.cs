@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using TodoListApp.WebApi.Models.Enums;
+using TodoListApp.WebApi.Models.Validation;
 
 namespace TodoListApp.WebApi.Models.DTO;
 
@@ -12,6 +13,7 @@ public class TodoTask
     [MaxLength(500, ErrorMessage = "Description cannot exceed 500 characters.")]
     public string? Description { get; set; }
 
+    [FutureDate(ErrorMessage = "No time travel allowed! Due date must be in the future")]
     public DateTime? DueDate { get; set; }
 
     public TodoTaskStatus Status { get; set; } = TodoTaskStatus.Active;

@@ -61,4 +61,22 @@ public class TodoTaskController : ControllerBase
         await this.taskService.ChangeStatusAsync(id, dbStatus);
         return this.NoContent();
     }
+
+    [HttpGet("assigned")]
+    public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAssignedTasksAsync(
+        string userId,
+        [FromQuery] TodoTaskStatus? statusFilter = null,
+        [FromQuery] string? sortBy = null)
+    {
+        var fakeUserId = "test-user-id-123";
+
+        TodoListApp.Todo.DataAccess.Enums.TaskStatus? dbStatus = null;
+        if (statusFilter.HasValue)
+        {
+            dbStatus = (TodoListApp.Todo.DataAccess.Enums.TaskStatus)statusFilter.Value;
+        }
+
+        var tasks = await this.taskService.GetAssignedTasksAsync(fakeUserId, dbStatus, sortBy);
+        return this.Ok(tasks);
+    }
 }

@@ -16,7 +16,6 @@ public class BaseRepository<TEntity> : IRepository<TEntity> where TEntity : Base
         this._dbSet = dbContext.Set<TEntity>();
     }
 
-
     public async Task<IEnumerable<TEntity>> GetAllAsync() => await this._dbSet.ToListAsync();
 
     public async Task<TEntity?> GetByIdAsync(int id) => await this._dbSet.FindAsync(id);

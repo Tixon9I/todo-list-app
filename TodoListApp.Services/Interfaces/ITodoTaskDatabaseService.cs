@@ -14,4 +14,9 @@ public interface ITodoTaskDatabaseService
     Task UpdateAsync(int id, TodoTask taskDto);
 
     Task ChangeStatusAsync(int id, TodoListApp.Todo.DataAccess.Enums.TaskStatus newStatus);
+
+    Task<IEnumerable<TodoTaskModel>> GetAssignedTasksAsync(
+        string userId,
+        TodoListApp.Todo.DataAccess.Enums.TaskStatus? statusFilter = null,
+        string? sortBy = null);
 }
