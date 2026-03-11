@@ -5,7 +5,8 @@ namespace TodoListApp.Services.Interfaces;
 public interface ITodoTaskDatabaseService
 {
     Task<TodoTaskModel> AddAsync(int todoListId, TodoTask taskDto, string currentUserId);
-    Task<IEnumerable<TodoTaskModel>> GetAllByListIdAsync(int todoListId);
+
+    Task<IEnumerable<TodoTaskModel>> GetAllByListIdAsync(int todoListId, int pageNumber = 1, int pageSize = 10);
 
     Task<TodoTaskModel?> GetByIdAsync(int id);
 
@@ -18,5 +19,7 @@ public interface ITodoTaskDatabaseService
     Task<IEnumerable<TodoTaskModel>> GetAssignedTasksAsync(
         string userId,
         TodoListApp.Todo.DataAccess.Enums.TaskStatus? statusFilter = null,
-        string? sortBy = null);
+        string? sortBy = null,
+        int pageNumber = 1,
+        int pageSize = 10);
 }

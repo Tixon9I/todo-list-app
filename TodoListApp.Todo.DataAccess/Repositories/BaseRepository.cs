@@ -5,35 +5,42 @@ using TodoListApp.Todo.DataAccess.Interfaces;
 
 namespace TodoListApp.Todo.DataAccess.Repositories;
 
-public class BaseRepository<TEntity> : IRepository<TEntity> where TEntity : BaseEntity
+public class BaseRepository<TEntity> : IRepository<TEntity>
+    where TEntity : BaseEntity
 {
-    protected readonly TodoListDbContext _dbContext;
-    protected readonly DbSet<TEntity> _dbSet;
+    protected readonly TodoListDbContext DbContext;
+    protected readonly DbSet<TEntity> DbSet;
 
-    public BaseRepository(TodoListDbContext dbContext)
+    protected BaseRepository(TodoListDbContext dbContext)
     {
-        this._dbContext = dbContext;
-        this._dbSet = dbContext.Set<TEntity>();
+        this.DbContext = dbContext;
+        this.DbSet = dbContext.Set<TEntity>();
     }
 
-    public async Task<IEnumerable<TEntity>> GetAllAsync() => await this._dbSet.ToListAsync();
+    public async Task<IEnumerable<TEntity>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
+    {
+        return await this.DbSet
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+    }
 
-    public async Task<TEntity?> GetByIdAsync(int id) => await this._dbSet.FindAsync(id);
+    public async Task<TEntity?> GetByIdAsync(int id) => await this.DbSet.FindAsync(id);
 
-    public async Task AddAsync(TEntity entity) => await this._dbSet.AddAsync(entity);
+    public async Task AddAsync(TEntity entity) => await this.DbSet.AddAsync(entity);
 
-    public void Delete(TEntity entity) => this._dbSet.Remove(entity);
+    public void Delete(TEntity entity) => this.DbSet.Remove(entity);
 
     public async Task DeleteByIdAsync(int id)
     {
-        var entity = await this._dbSet.FindAsync(id);
+        var entity = await this.DbSet.FindAsync(id);
         if (entity != null)
         {
-            this._dbSet.Remove(entity);
+            this.DbSet.Remove(entity);
         }
     }
 
-    public void Update(TEntity entity) => this._dbSet.Update(entity);
+    public void Update(TEntity entity) => this.DbSet.Update(entity);
 
-    public async Task SaveChangesAsync() => await this._dbContext.SaveChangesAsync();
+    public async Task SaveChangesAsync() => await this.DbContext.SaveChangesAsync();
 }

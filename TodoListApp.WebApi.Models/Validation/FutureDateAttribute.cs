@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace TodoListApp.WebApi.Models.Validation;
 
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false)]
-public class FutureDateAttribute : ValidationAttribute
+public sealed class FutureDateAttribute : ValidationAttribute
 {
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
@@ -16,6 +16,7 @@ public class FutureDateAttribute : ValidationAttribute
         {
             return new ValidationResult(this.ErrorMessage ?? "The due date cannot be in the past.");
         }
+
         return ValidationResult.Success;
     }
 }

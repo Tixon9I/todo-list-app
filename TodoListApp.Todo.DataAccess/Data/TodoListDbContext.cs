@@ -11,5 +11,6 @@ public class TodoListDbContext : DbContext
     }
 
     public DbSet<TodoListEntity> TodoLists { get; set; } = null!;
+
     public DbSet<TodoTaskEntity> Tasks { get; set; } = null!;
 }

@@ -3,27 +3,36 @@ using TodoListApp.Services.Interfaces;
 using TodoListApp.WebApi.Models.DTO;
 
 namespace TodoListApp.WebApi.Controllers;
+
 [ApiController]
 [Route("api/[controller]")]
-public class TodoListController : ControllerBase
+public partial class TodoListController : ControllerBase
 {
     private readonly ITodoListDatabaseService todoListService;
+    private readonly ILogger<TodoListController> logger;
 
-    public TodoListController(ITodoListDatabaseService todoListService)
+    public TodoListController(ITodoListDatabaseService todoListService, ILogger<TodoListController> logger)
     {
         this.todoListService = todoListService;
+        this.logger = logger;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<TodoListModel>>> GetAll()
+    public async Task<ActionResult<IEnumerable<TodoListModel>>> GetAll(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10)
     {
-        var lists = await this.todoListService.GetAllAsync();
+        this.LogGettingAllTodoLists(pageNumber, pageSize);
+
+        var lists = await this.todoListService.GetAllAsync(pageNumber, pageSize);
         return this.Ok(lists);
     }
 
     [HttpPost]
     public async Task<ActionResult<TodoListModel>> Create([FromBody] TodoList todoList)
     {
+        this.LogCreatingTodoList();
+
         var createdList = await this.todoListService.AddAsync(todoList);
         return this.StatusCode(201, createdList);
     }
@@ -31,6 +40,8 @@ public class TodoListController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] TodoList todoList)
     {
+        this.LogUpdatingTodoList(id);
+
         await this.todoListService.UpdateAsync(id, todoList);
         return this.NoContent();
     }
@@ -38,7 +49,21 @@ public class TodoListController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
+        this.LogDeletingTodoList(id);
+
         await this.todoListService.DeleteAsync(id);
         return this.NoContent();
     }
+
+    [LoggerMessage(EventId = 101, Level = LogLevel.Information, Message = "Getting all todo lists. Page: {PageNumber}, Size: {PageSize}")]
+    private partial void LogGettingAllTodoLists(int pageNumber, int pageSize);
+
+    [LoggerMessage(EventId = 102, Level = LogLevel.Information, Message = "Creating a new todo list.")]
+    private partial void LogCreatingTodoList();
+
+    [LoggerMessage(EventId = 103, Level = LogLevel.Information, Message = "Updating todo list with ID: {Id}")]
+    private partial void LogUpdatingTodoList(int id);
+
+    [LoggerMessage(EventId = 104, Level = LogLevel.Information, Message = "Deleting todo list with ID: {Id}")]
+    private partial void LogDeletingTodoList(int id);
 }

@@ -8,66 +8,60 @@ namespace TodoListApp.Services.DatabaseServices;
 
 public class TodoListDatabaseService : ITodoListDatabaseService
 {
-    private readonly ITodoListRepository _todoListRepository;
-    private readonly IMapper _mapper;
+    private readonly ITodoListRepository todoListRepository;
+    private readonly IMapper mapper;
 
     public TodoListDatabaseService(ITodoListRepository todoListRepository,  IMapper mapper)
     {
-        this._todoListRepository = todoListRepository;
-        this._mapper = mapper;
+        this.todoListRepository = todoListRepository;
+        this.mapper = mapper;
     }
 
-    public async Task<IEnumerable<TodoListModel>> GetAllAsync()
+    public async Task<IEnumerable<TodoListModel>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
     {
-        var todoLists =  await this._todoListRepository.GetAllAsync();
-        return this._mapper.Map<IEnumerable<TodoListModel>>(todoLists);
+        var todoLists = await this.todoListRepository.GetAllAsync(pageNumber, pageSize);
+        return this.mapper.Map<IEnumerable<TodoListModel>>(todoLists);
     }
 
     public async Task<TodoListModel> AddAsync(TodoList todoList)
     {
-        if (todoList == null)
-        {
-            throw new ArgumentNullException(nameof(todoList));
-        }
+        ArgumentNullException.ThrowIfNull(todoList);
 
-        var entity = this._mapper.Map<TodoListEntity>(todoList);
+        var entity = this.mapper.Map<TodoListEntity>(todoList);
 
-        await this._todoListRepository.AddAsync(entity);
-        await this._todoListRepository.SaveChangesAsync();
+        await this.todoListRepository.AddAsync(entity);
+        await this.todoListRepository.SaveChangesAsync();
 
-        return this._mapper.Map<TodoListModel>(entity);
+        return this.mapper.Map<TodoListModel>(entity);
     }
 
     public async Task DeleteAsync(int id)
     {
-        var entity = await this._todoListRepository.GetByIdAsync(id);
+        var entity = await this.todoListRepository.GetByIdAsync(id);
 
         if (entity == null)
         {
             throw new KeyNotFoundException($"TodoList with id {id} not found");
         }
 
-        this._todoListRepository.Delete(entity);
-        await this._todoListRepository.SaveChangesAsync();
+        this.todoListRepository.Delete(entity);
+        await this.todoListRepository.SaveChangesAsync();
     }
 
     public async Task UpdateAsync(int id, TodoList todoList)
     {
-        if (todoList == null)
-        {
-            throw new ArgumentNullException(nameof(todoList));
-        }
+        ArgumentNullException.ThrowIfNull(todoList);
 
-        var entity = await this._todoListRepository.GetByIdAsync(id);
+        var entity = await this.todoListRepository.GetByIdAsync(id);
 
         if (entity == null)
         {
             throw new KeyNotFoundException($"TodoList with id {id} not found");
         }
 
-        this._mapper.Map(todoList, entity);
+        this.mapper.Map(todoList, entity);
 
-        this._todoListRepository.Update(entity);
-        await this._todoListRepository.SaveChangesAsync();
+        this.todoListRepository.Update(entity);
+        await this.todoListRepository.SaveChangesAsync();
     }
 }
