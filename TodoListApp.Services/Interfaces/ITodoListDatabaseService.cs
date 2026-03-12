@@ -4,7 +4,7 @@ namespace TodoListApp.Services.Interfaces;
 
 public interface ITodoListDatabaseService
 {
-    Task<IEnumerable<TodoListModel>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<TodoListModel>> GetAllAsync(PaginationParameters parameters);
 
     Task<TodoListModel> AddAsync(TodoList todoList);
 

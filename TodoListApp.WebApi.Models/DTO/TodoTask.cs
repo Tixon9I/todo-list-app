@@ -15,8 +15,4 @@ public class TodoTask
 
     [FutureDate(ErrorMessage = "No time travel allowed! Due date must be in the future")]
     public DateTime? DueDate { get; set; }
-
-    public TodoTaskStatus Status { get; set; } = TodoTaskStatus.Active;
-
-    public string? AssignedToUserId { get; set; }
 }

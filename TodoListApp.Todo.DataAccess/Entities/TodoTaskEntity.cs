@@ -14,6 +14,8 @@ public class TodoTaskEntity : BaseEntity
 
     public DateTime? DueDate { get; set; }
 
+    public DateTime CreatedDate { get; set; }
+
     public TaskStatus Status { get; set; } = TaskStatus.Active;
 
     public string? AssignedToUserId { get; set; }
@@ -21,4 +23,8 @@ public class TodoTaskEntity : BaseEntity
     public int TodoListId { get; set; }
 
     public TodoListEntity TodoList { get; set; } = null!;
+
+    public ICollection<TagEntity> Tags { get; private set; } = new List<TagEntity>();
+
+    public ICollection<CommentEntity> Comments { get; private set; } = new List<CommentEntity>();
 }

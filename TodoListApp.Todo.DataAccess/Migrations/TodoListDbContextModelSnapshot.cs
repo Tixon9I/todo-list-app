@@ -22,6 +22,65 @@ namespace TodoListApp.Todo.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder, 1L, 1);
 
+            modelBuilder.Entity("TagEntityTodoTaskEntity", b =>
+                {
+                    b.Property<int>("TagsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TasksId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TagsId", "TasksId");
+
+                    b.HasIndex("TasksId");
+
+                    b.ToTable("TaskTags", (string)null);
+                });
+
+            modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.CommentEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TodoTaskEntityId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TodoTaskEntityId");
+
+                    b.ToTable("Comments");
+                });
+
+            modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TagEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tags");
+                });
+
             modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -58,6 +117,9 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     b.Property<string>("AssignedToUserId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -83,6 +145,32 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     b.ToTable("Tasks");
                 });
 
+            modelBuilder.Entity("TagEntityTodoTaskEntity", b =>
+                {
+                    b.HasOne("TodoListApp.Todo.DataAccess.Entities.TagEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TagsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TodoListApp.Todo.DataAccess.Entities.TodoTaskEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TasksId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.CommentEntity", b =>
+                {
+                    b.HasOne("TodoListApp.Todo.DataAccess.Entities.TodoTaskEntity", "TodoTask")
+                        .WithMany("Comments")
+                        .HasForeignKey("TodoTaskEntityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TodoTask");
+                });
+
             modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoTaskEntity", b =>
                 {
                     b.HasOne("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", "TodoList")
@@ -97,6 +185,11 @@ namespace TodoListApp.Todo.DataAccess.Migrations
             modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", b =>
                 {
                     b.Navigation("TodoTasks");
+                });
+
+            modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoTaskEntity", b =>
+                {
+                    b.Navigation("Comments");
                 });
 #pragma warning restore 612, 618
         }

@@ -8,7 +8,8 @@ public class TodoListProfile : Profile
 {
     public TodoListProfile()
     {
-        this.CreateMap<TodoList, TodoListEntity>();
+        this.CreateMap<TodoList, TodoListEntity>()
+            .ForMember(dest => dest.CreatedAt, opt => opt.Ignore());
         this.CreateMap<TodoListEntity, TodoListModel>();
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TodoListApp.Services.Interfaces;
+using TodoListApp.WebApi.Helpers;
 using TodoListApp.WebApi.Models.DTO;
 
 namespace TodoListApp.WebApi.Controllers;
@@ -19,12 +20,16 @@ public partial class TodoListController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TodoListModel>>> GetAll(
-        [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] PaginationParameters pagination)
     {
-        this.LogGettingAllTodoLists(pageNumber, pageSize);
+        ArgumentNullException.ThrowIfNull(pagination);
+        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
+        pagination.PageNumber = validPageNumber;
+        pagination.PageSize = validPageSize;
 
-        var lists = await this.todoListService.GetAllAsync(pageNumber, pageSize);
+        this.LogGettingAllTodoLists(validPageNumber, validPageSize);
+
+        var lists = await this.todoListService.GetAllAsync(pagination);
         return this.Ok(lists);
     }
 

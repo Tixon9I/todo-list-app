@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TodoListApp.Services.Interfaces;
+using TodoListApp.Todo.DataAccess.Enums;
+using TodoListApp.WebApi.Helpers;
 using TodoListApp.WebApi.Models.DTO;
 using TodoListApp.WebApi.Models.Enums;
 
@@ -32,12 +34,17 @@ public partial class TodoTaskController : ControllerBase
     [HttpGet("list/{todoListId}")]
     public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAllByListId(
         int todoListId,
-        [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] PaginationParameters pagination)
     {
-        this.LogGettingTasksForList(todoListId, pageNumber, pageSize);
+        ArgumentNullException.ThrowIfNull(pagination);
 
-        var todoTasks = await this.taskService.GetAllByListIdAsync(todoListId, pageNumber, pageSize);
+        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
+        pagination.PageNumber = validPageNumber;
+        pagination.PageSize = validPageSize;
+
+        this.LogGettingTasksForList(todoListId, validPageNumber, validPageSize);
+
+        var todoTasks = await this.taskService.GetAllByListIdAsync(todoListId, pagination);
         return this.Ok(todoTasks);
     }
 
@@ -73,7 +80,7 @@ public partial class TodoTaskController : ControllerBase
     {
         this.LogChangingTaskStatus(id, newStatus);
 
-        var dbStatus = (TodoListApp.Todo.DataAccess.Enums.TaskStatus)newStatus;
+        var dbStatus = (Todo.DataAccess.Enums.TaskStatus)newStatus;
         await this.taskService.ChangeStatusAsync(id, dbStatus);
 
         return this.NoContent();
@@ -82,23 +89,97 @@ public partial class TodoTaskController : ControllerBase
     [HttpGet("assigned")]
     public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAssignedTasksAsync(
         string userId,
+        [FromQuery] PaginationParameters pagination,
         [FromQuery] TodoTaskStatus? statusFilter = null,
-        [FromQuery] string? sortBy = null,
-        [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] TaskSortOption? sortBy = null)
     {
-        this.LogGettingAssignedTasks(pageNumber, pageSize);
+        ArgumentNullException.ThrowIfNull(pagination);
+
+        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
+        pagination.PageNumber = validPageNumber;
+        pagination.PageSize = validPageSize;
+
+        this.LogGettingAssignedTasks(validPageNumber, validPageSize);
 
         var fakeUserId = "test-user-id-123";
 
-        TodoListApp.Todo.DataAccess.Enums.TaskStatus? dbStatus = null;
+        Todo.DataAccess.Enums.TaskStatus? dbStatus = null;
         if (statusFilter.HasValue)
         {
-            dbStatus = (TodoListApp.Todo.DataAccess.Enums.TaskStatus)statusFilter.Value;
+            dbStatus = (Todo.DataAccess.Enums.TaskStatus)statusFilter.Value;
         }
 
-        var tasks = await this.taskService.GetAssignedTasksAsync(fakeUserId, dbStatus, sortBy, pageNumber, pageSize);
+        var tasks = await this.taskService.GetAssignedTasksAsync(fakeUserId, pagination, dbStatus, sortBy);
         return this.Ok(tasks);
+    }
+
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<TodoTaskModel>>> SearchTasks(
+        [FromQuery] TaskSearchParameters filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+
+        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(filter.PageNumber, filter.PageSize);
+        filter.PageNumber = validPageNumber;
+        filter.PageSize = validPageSize;
+
+        this.LogSearchingTasks(filter.Title, filter.CreationDate, filter.DueDate, validPageNumber, validPageSize);
+
+        var fakeUserId = "test-user-id-123";
+
+        var tasks = await this.taskService.SearchTasksAsync(fakeUserId, filter);
+
+        return this.Ok(tasks);
+    }
+
+    [HttpPost("{id}/tags")]
+    public async Task<IActionResult> AddTag(int id, [FromQuery] string tagName)
+    {
+        if (string.IsNullOrWhiteSpace(tagName))
+        {
+            return this.BadRequest("Tag name cannot be empty.");
+        }
+
+        this.LogAddingTagToTask(id, tagName);
+        await this.taskService.AddTagToTaskAsync(id, tagName);
+
+        return this.NoContent();
+    }
+
+    [HttpDelete("{id}/tags/{tagId}")]
+    public async Task<IActionResult> RemoveTag(int id, int tagId)
+    {
+        this.LogRemovingTagFromTask(id, tagId);
+        await this.taskService.RemoveTagFromTaskAsync(id, tagId);
+
+        return this.NoContent();
+    }
+
+    [HttpPost("{id}/comments")]
+    public async Task<ActionResult<CommentModel>> AddComment(int id, [FromBody] Comment commentDto)
+    {
+        this.LogAddingComment(id);
+
+        var result = await this.taskService.AddCommentToTaskAsync(id, commentDto);
+        return this.Ok(result);
+    }
+
+    [HttpPut("{id}/comments/{commentId}")]
+    public async Task<ActionResult<CommentModel>> UpdateComment(int id, int commentId, [FromBody] Comment commentDto)
+    {
+        this.LogUpdatingComment(id, commentId);
+
+        var result = await this.taskService.UpdateCommentAsync(id, commentId, commentDto);
+        return this.Ok(result);
+    }
+
+    [HttpDelete("{id}/comments/{commentId}")]
+    public async Task<IActionResult> DeleteComment(int id, int commentId)
+    {
+        this.LogDeletingComment(id, commentId);
+
+        await this.taskService.RemoveCommentFromTaskAsync(id, commentId);
+        return this.NoContent();
     }
 
     [LoggerMessage(EventId = 201, Level = LogLevel.Information, Message = "Creating a new task in list {TodoListId}")]
@@ -121,4 +202,22 @@ public partial class TodoTaskController : ControllerBase
 
     [LoggerMessage(EventId = 207, Level = LogLevel.Information, Message = "Getting assigned tasks. Page: {Page}, Size: {Size}")]
     private partial void LogGettingAssignedTasks(int page, int size);
+
+    [LoggerMessage(EventId = 208, Level = LogLevel.Information, Message = "Searching tasks. Title: {Title}, Created: {CreationDate}, Due: {DueDate}, Page: {Page}, Size: {Size}")]
+    private partial void LogSearchingTasks(string? title, DateTime? creationDate, DateTime? dueDate, int page, int size);
+
+    [LoggerMessage(EventId = 209, Level = LogLevel.Information, Message = "Adding tag '{TagName}' to task ID: {TaskId}")]
+    private partial void LogAddingTagToTask(int taskId, string tagName);
+
+    [LoggerMessage(EventId = 210, Level = LogLevel.Information, Message = "Removing tag ID: {TagId} from task ID: {TaskId}")]
+    private partial void LogRemovingTagFromTask(int taskId, int tagId);
+
+    [LoggerMessage(EventId = 211, Level = LogLevel.Information, Message = "Adding a comment to task ID: {TaskId}")]
+    private partial void LogAddingComment(int taskId);
+
+    [LoggerMessage(EventId = 212, Level = LogLevel.Information, Message = "Updating comment ID: {CommentId} for task ID: {TaskId}")]
+    private partial void LogUpdatingComment(int taskId, int commentId);
+
+    [LoggerMessage(EventId = 213, Level = LogLevel.Information, Message = "Deleting comment ID: {CommentId} from task ID: {TaskId}")]
+    private partial void LogDeletingComment(int taskId, int commentId);
 }

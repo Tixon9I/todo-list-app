@@ -17,9 +17,9 @@ public class TodoListDatabaseService : ITodoListDatabaseService
         this.mapper = mapper;
     }
 
-    public async Task<IEnumerable<TodoListModel>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
+    public async Task<IEnumerable<TodoListModel>> GetAllAsync(PaginationParameters parameters)
     {
-        var todoLists = await this.todoListRepository.GetAllAsync(pageNumber, pageSize);
+        var todoLists = await this.todoListRepository.GetAllAsync(parameters);
         return this.mapper.Map<IEnumerable<TodoListModel>>(todoLists);
     }
 
@@ -28,6 +28,7 @@ public class TodoListDatabaseService : ITodoListDatabaseService
         ArgumentNullException.ThrowIfNull(todoList);
 
         var entity = this.mapper.Map<TodoListEntity>(todoList);
+        entity.CreatedAt = DateTime.UtcNow;
 
         await this.todoListRepository.AddAsync(entity);
         await this.todoListRepository.SaveChangesAsync();

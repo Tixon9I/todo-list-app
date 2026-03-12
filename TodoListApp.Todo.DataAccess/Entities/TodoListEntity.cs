@@ -11,7 +11,7 @@ public class TodoListEntity : BaseEntity
     [MaxLength(200)]
     public string? Description { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; }
 
-    public ICollection<TodoTaskEntity> TodoTasks { get; set; } = null!;
+    public ICollection<TodoTaskEntity> TodoTasks { get; private set; } = new List<TodoTaskEntity>();
 }

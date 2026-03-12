@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace TodoListApp.WebApi.Middleware;
 
-internal partial class ExceptionHandlingMiddleware
+internal sealed partial class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate next;
     private readonly ILogger<ExceptionHandlingMiddleware> logger;
@@ -59,7 +59,7 @@ internal partial class ExceptionHandlingMiddleware
         }
 
         var result = JsonSerializer.Serialize(errorResponse);
-        return context.Response.WriteAsync(result);
+        return context.Response.WriteAsync(result, context.RequestAborted);
     }
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Resource not found.")]

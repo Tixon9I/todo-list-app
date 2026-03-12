@@ -1,11 +1,12 @@
 using TodoListApp.Todo.DataAccess.Entities;
+using TodoListApp.WebApi.Models.DTO;
 
 namespace TodoListApp.Todo.DataAccess.Interfaces;
 
 public interface IRepository<TEntity>
     where TEntity : BaseEntity
 {
-    Task<IEnumerable<TEntity>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<TEntity>> GetAllAsync(PaginationParameters paginationParameters);
 
     Task<TEntity?> GetByIdAsync(int id);
 

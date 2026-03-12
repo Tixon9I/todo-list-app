@@ -8,7 +8,12 @@ public class TodoTaskProfile : Profile
 {
     public TodoTaskProfile()
     {
-        this.CreateMap<TodoTask, TodoTaskEntity>();
+        this.CreateMap<TodoTask, TodoTaskEntity>()
+            .ForMember(dest => dest.CreatedDate, opt => opt.Ignore())
+            .ForMember(dest => dest.Status, opt => opt.Ignore())
+            .ForMember(dest => dest.TodoListId, opt => opt.Ignore())
+            .ForMember(dest => dest.AssignedToUserId, opt => opt.Ignore());
+
         this.CreateMap<TodoTaskEntity, TodoTaskModel>();
     }
 }

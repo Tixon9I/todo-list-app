@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using TodoListApp.Todo.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Entities;
+using TodoListApp.Todo.DataAccess.Enums;
 using TodoListApp.Todo.DataAccess.Interfaces;
+using TodoListApp.WebApi.Models.DTO;
 using TaskStatus = TodoListApp.Todo.DataAccess.Enums.TaskStatus;
 
 namespace TodoListApp.Todo.DataAccess.Repositories;
@@ -13,22 +15,34 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
     {
     }
 
-    public async Task<IEnumerable<TodoTaskEntity>> GetAllByTodoListIdAsync(int todoListId, int pageNumber = 1, int pageSize = 10)
+    public override async Task<TodoTaskEntity?> GetByIdAsync(int id)
     {
         return await this.DbSet
+            .Include(t => t.Tags)
+            .Include(t => t.Comments)
+            .FirstOrDefaultAsync(t => t.Id == id);
+    }
+
+    public async Task<IEnumerable<TodoTaskEntity>> GetAllByTodoListIdAsync(int todoListId, PaginationParameters paginationParameters)
+    {
+        ArgumentNullException.ThrowIfNull(paginationParameters);
+
+        return await this.DbSet
+            .Include(t => t.Tags)
             .Where(i => i.TodoListId == todoListId)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
+            .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
+            .Take(paginationParameters.PageSize)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<TodoTaskEntity>> GetAssignedTasksAsync(
         string userId,
         TaskStatus? statusFilter,
-        string? sortBy,
-        int pageNumber = 1,
-        int pageSize = 10)
+        TaskSortOption? sortBy,
+        PaginationParameters paginationParameters)
     {
+        ArgumentNullException.ThrowIfNull(paginationParameters);
+
         var query = this.DbSet.Where(t => t.AssignedToUserId == userId).AsQueryable();
 
         if (statusFilter.HasValue)
@@ -36,12 +50,14 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
             query = query.Where(t => t.Status == statusFilter.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(sortBy))
+        if (sortBy.HasValue)
         {
-            query = sortBy.ToLower(System.Globalization.CultureInfo.CurrentCulture) switch
+            query = sortBy.Value switch
             {
-                "title" => query.OrderBy(t => t.Title),
-                "duedate" => query.OrderBy(t => t.DueDate),
+                TaskSortOption.Title => query.OrderBy(t => t.Title),
+                TaskSortOption.DueDate => query.OrderBy(t => t.DueDate),
+                TaskSortOption.CreatedDate => query.OrderBy(t => t.CreatedDate),
+                TaskSortOption.Default => query.OrderByDescending(t => t.Id),
                 _ => query.OrderByDescending(t => t.Id)
             };
         }
@@ -51,8 +67,45 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
         }
 
         query = query
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize);
+            .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
+            .Take(paginationParameters.PageSize);
+
+        return await query.ToListAsync();
+    }
+
+    public async Task<IEnumerable<TodoTaskEntity>> SearchTasksAsync(string userId, TaskSearchParameters? parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+
+        var query = this.DbSet
+            .Include(t => t.Tags)
+            .Where(t => t.AssignedToUserId == userId).AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(parameters.Title))
+        {
+            query = query.Where(t => t.Title.Contains(parameters.Title));
+        }
+
+        if (parameters.CreationDate.HasValue)
+        {
+            query = query.Where(t => t.CreatedDate.Date == parameters.CreationDate.Value.Date);
+        }
+
+        if (parameters.DueDate.HasValue)
+        {
+            query = query.Where(t => t.DueDate.HasValue && t.DueDate.Value.Date == parameters.DueDate.Value.Date);
+        }
+
+        if (!string.IsNullOrWhiteSpace(parameters.TagName))
+        {
+            query = query.Where(t => t.Tags.Any(tag => tag.Name == parameters.TagName));
+        }
+
+        query = query.OrderByDescending(t => t.Id);
+
+        query = query
+            .Skip((parameters.PageNumber - 1) * parameters.PageSize)
+            .Take(parameters.PageSize);
 
         return await query.ToListAsync();
     }

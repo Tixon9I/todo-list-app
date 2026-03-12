@@ -1,3 +1,4 @@
+using TodoListApp.Todo.DataAccess.Enums;
 using TodoListApp.WebApi.Models.DTO;
 
 namespace TodoListApp.Services.Interfaces;
@@ -6,7 +7,7 @@ public interface ITodoTaskDatabaseService
 {
     Task<TodoTaskModel> AddAsync(int todoListId, TodoTask taskDto, string currentUserId);
 
-    Task<IEnumerable<TodoTaskModel>> GetAllByListIdAsync(int todoListId, int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<TodoTaskModel>> GetAllByListIdAsync(int todoListId, PaginationParameters parameters);
 
     Task<TodoTaskModel?> GetByIdAsync(int id);
 
@@ -18,8 +19,21 @@ public interface ITodoTaskDatabaseService
 
     Task<IEnumerable<TodoTaskModel>> GetAssignedTasksAsync(
         string userId,
+        PaginationParameters parameters,
         TodoListApp.Todo.DataAccess.Enums.TaskStatus? statusFilter = null,
-        string? sortBy = null,
-        int pageNumber = 1,
-        int pageSize = 10);
+        TaskSortOption? sortBy = null);
+
+    Task<IEnumerable<TodoTaskModel>> SearchTasksAsync(
+        string userId,
+        TaskSearchParameters parameters);
+
+    Task AddTagToTaskAsync(int taskId, string tagName);
+
+    Task RemoveTagFromTaskAsync(int taskId, int tagId);
+
+    Task<CommentModel> AddCommentToTaskAsync(int taskId, Comment commentDto);
+
+    Task<CommentModel> UpdateCommentAsync(int taskId, int commentId, Comment commentDto);
+
+    Task RemoveCommentFromTaskAsync(int taskId, int commentId);
 }
