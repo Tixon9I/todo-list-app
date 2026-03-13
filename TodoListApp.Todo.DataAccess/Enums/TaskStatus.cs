@@ -4,5 +4,5 @@ public enum TaskStatus
 {
     Active = 0,
     Completed = 1,
-    Canceled = 2,
+    Cancelled = 2,
 }

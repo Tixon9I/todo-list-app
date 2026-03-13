@@ -18,6 +18,14 @@ public partial class TodoListController : ControllerBase
         this.logger = logger;
     }
 
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        this.LogGettingListById(id);
+        var todoList = await this.todoListService.GetTodoListByIdAsync(id);
+        return this.Ok(todoList);
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TodoListModel>>> GetAll(
         [FromQuery] PaginationParameters pagination)
@@ -71,4 +79,7 @@ public partial class TodoListController : ControllerBase
 
     [LoggerMessage(EventId = 104, Level = LogLevel.Information, Message = "Deleting todo list with ID: {Id}")]
     private partial void LogDeletingTodoList(int id);
+
+    [LoggerMessage(EventId = 105, Level = LogLevel.Information, Message = "Getting task by ID: {Id}")]
+    private partial void LogGettingListById(int id);
 }

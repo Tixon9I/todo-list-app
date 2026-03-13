@@ -6,6 +6,7 @@ using TodoListApp.Services.Mappings;
 using TodoListApp.Todo.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Interfaces;
 using TodoListApp.Todo.DataAccess.Repositories;
+using TodoListApp.WebApi.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,11 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+if (app.Environment.IsDevelopment())
+{
+    DataSeeder.SeedData(app.Services);
 }
 
 app.UseHttpsRedirection();

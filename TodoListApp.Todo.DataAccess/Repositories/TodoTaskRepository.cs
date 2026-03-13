@@ -20,6 +20,7 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
         return await this.DbSet
             .Include(t => t.Tags)
             .Include(t => t.Comments)
+            .Include(t => t.TodoList)
             .FirstOrDefaultAsync(t => t.Id == id);
     }
 
@@ -43,7 +44,9 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
     {
         ArgumentNullException.ThrowIfNull(paginationParameters);
 
-        var query = this.DbSet.Where(t => t.AssignedToUserId == userId).AsQueryable();
+        var query = this.DbSet
+            .Include(t => t.TodoList)
+            .Where(t => t.AssignedToUserId == userId).AsQueryable();
 
         if (statusFilter.HasValue)
         {

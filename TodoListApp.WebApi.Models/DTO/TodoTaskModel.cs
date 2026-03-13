@@ -6,6 +6,8 @@ public class TodoTaskModel : TodoTask
 {
     public int Id { get; set; }
 
+    public string TodoListTitle { get; set; } = string.Empty;
+
     public DateTime CreatedDate { get; set; }
 
     public TodoTaskStatus Status { get; set; }

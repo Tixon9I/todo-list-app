@@ -17,6 +17,18 @@ public class TodoListDatabaseService : ITodoListDatabaseService
         this.mapper = mapper;
     }
 
+    public async Task<TodoListModel> GetTodoListByIdAsync(int id)
+    {
+        var entity = await this.todoListRepository.GetByIdAsync(id);
+
+        if (entity == null)
+        {
+            throw new KeyNotFoundException($"TodoList with id {id} not found");
+        }
+
+        return this.mapper.Map<TodoListModel>(entity);
+    }
+
     public async Task<IEnumerable<TodoListModel>> GetAllAsync(PaginationParameters parameters)
     {
         var todoLists = await this.todoListRepository.GetAllAsync(parameters);

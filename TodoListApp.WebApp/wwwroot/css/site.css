@@ -1,18 +1,39 @@
-html {
-  font-size: 14px;
-}
-
 @media (min-width: 768px) {
   html {
     font-size: 16px;
   }
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+body {
+    margin: 0;
 }
 
-body {
-  margin-bottom: 60px;
+footer {
+    background-color: #fff;
+    z-index: 10;
+    position: static !important;
 }
+
+.container.flex-grow-1 {
+    flex: 1 0 auto;
+}
+
+.btn-outline-bg-white:not(:hover):not(:active) {
+    background-color: #ffffff;
+}
+
+.text-break-all {
+    word-break: break-all;
+    overflow-wrap: break-word;
+    min-width: 150px;
+    max-width: 300px;
+}
+
+.table-title-column {
+    min-width: 120px;
+    max-width: 200px;
+    word-wrap: break-word;
+    word-break: break-word;
+    hyphens: auto;
+}
+

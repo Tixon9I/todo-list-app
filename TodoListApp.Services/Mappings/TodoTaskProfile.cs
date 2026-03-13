@@ -14,6 +14,7 @@ public class TodoTaskProfile : Profile
             .ForMember(dest => dest.TodoListId, opt => opt.Ignore())
             .ForMember(dest => dest.AssignedToUserId, opt => opt.Ignore());
 
-        this.CreateMap<TodoTaskEntity, TodoTaskModel>();
+        this.CreateMap<TodoTaskEntity, TodoTaskModel>()
+            .ForMember(dest => dest.TodoListTitle, opt => opt.MapFrom(src => src.TodoList.Title));
     }
 }

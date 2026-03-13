@@ -1,0 +1,51 @@
+@model TodoListApp.WebApp.Models.TodoTaskWebApiModel
+
+@{
+    ViewData["Title"] = "Edit Task";
+    int todoListId = ViewBag.TodoListId;
+}
+
+<div class="container mt-4">
+    <h2>@ViewData["Title"]</h2>
+    <hr />
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="TodoListId" />
+
+                <div class="mb-3">
+                    <label asp-for="Title" for="Title" class="form-label">Task Title <span class="text-danger">*</span></label>
+                    <input asp-for="Title" id="Title" class="form-control" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" for="Description" class="form-label">Description</label>
+                    <textarea asp-for="Description" id="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="DueDate" for="DueDate" class="form-label">Due Date <span class="text-danger">*</span></label>
+                        <input asp-for="DueDate" id="DueDate" type="date" class="form-control" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="DueDate" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Status" for="Status" class="form-label">Status</label>
+                        <select asp-for="Status" id="Status" class="form-select" asp-items="Html.GetEnumSelectList<TodoTaskStatus>()">
+                        </select>
+                        <span asp-validation-for="Status" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3 mt-4">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a asp-action="Index" asp-route-todoListId="@todoListId" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

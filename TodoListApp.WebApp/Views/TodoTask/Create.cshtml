@@ -1,0 +1,42 @@
+@model TodoListApp.WebApp.Models.TodoTask
+
+@{
+    ViewData["Title"] = "Add New Task";
+    int todoListId = ViewBag.TodoListId;
+}
+
+<div class="container mt-4">
+    <h2>@ViewData["Title"]</h2>
+    <hr />
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Create" asp-route-todoListId="@todoListId" method="post">
+
+                <div class="mb-3">
+                    <label asp-for="Title" for="Title" class="form-label">Task Title <span class="text-danger">*</span></label>
+                    <input asp-for="Title" id="Title" class="form-control" placeholder="What needs to be done?" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" for="Description" class="form-label">Description</label>
+                    <textarea asp-for="Description" id="Description" class="form-control" rows="3" placeholder="Add more details..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="mb-3">
+                        <label asp-for="DueDate" for="DueDate" class="form-label">Due Date <span class="text-danger">*</span></label>
+                        <input asp-for="DueDate" id="DueDate" type="date" class="form-control" />
+                        <span asp-validation-for="DueDate" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3 mt-4">
+                    <button type="submit" class="btn btn-primary">Save Task</button>
+                    <a asp-action="Index" asp-route-todoListId="@todoListId" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
