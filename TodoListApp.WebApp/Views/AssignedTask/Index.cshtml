@@ -6,33 +6,32 @@
     var currentSort = ViewBag.CurrentSort as TaskSortOption?;
 }
 
-<div class="container mt-4">
-    <h2>@ViewData["Title"]</h2>
-    <hr />
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-dark mb-0">@ViewData["Title"]</h2>
+    </div>
 
-    <div class="card mb-4 bg-light">
-        <div class="card-body">
+    <div class="card shadow-sm border-0 rounded-3 mb-5 bg-light">
+        <div class="card-body p-4">
             <form asp-action="Index" method="get" class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label for="statusFilter" class="form-label">Filter by Status:</label>
-
-                    <select id="statusFilter" name="statusFilter" class="form-select"
+                    <label for="statusFilter" class="form-label fw-semibold text-secondary small text-uppercase">Filter by Status</label>
+                    <select id="statusFilter" name="statusFilter" class="form-select shadow-sm"
                             asp-items="@(new SelectList(Html.GetEnumSelectList<TodoTaskStatus>(), "Value", "Text", currentStatus.HasValue ? (int)currentStatus.Value : null))">
                         <option value="">-- All Statuses --</option>
                     </select>
                 </div>
 
                 <div class="col-md-4">
-                    <label for="sortBy" class="form-label">Sort by:</label>
-
-                    <select id="sortBy" name="sortBy" class="form-select"
+                    <label for="sortBy" class="form-label fw-semibold text-secondary small text-uppercase">Sort by</label>
+                    <select id="sortBy" name="sortBy" class="form-select shadow-sm"
                             asp-items="@(new SelectList(Html.GetEnumSelectList<TaskSortOption>(), "Value", "Text", currentSort.HasValue ? (int)currentSort.Value : null))">
                     </select>
                 </div>
 
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-primary">Apply Filters</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4 shadow-sm">Apply Filters</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4 shadow-sm">Clear</a>
                 </div>
             </form>
         </div>
@@ -40,75 +39,125 @@
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
-            No tasks found matching your criteria.
+        <div class="card shadow-sm border-0 rounded-3 text-center py-5">
+            <div class="card-body">
+                <h5 class="text-muted fw-normal mb-3">No tasks found matching your criteria.</h5>
+                <p class="text-secondary">You are all caught up!</p>
+            </div>
         </div>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Title</th>
-                        <th>List Title</th>
-                        <th>Due Date</th>
-                        <th>Status</th>
-                        <th>Quick Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var task in Model)
-                    {
-                        string rowClass = "";
-                        if (task.Status == TodoTaskStatus.Active && task.DueDate.Date < DateTime.Today) rowClass = "table-danger";
-                        else if (task.Status == TodoTaskStatus.Completed) rowClass = "table-success text-muted";
-                        else if (task.Status == TodoTaskStatus.Cancelled) rowClass = "table-secondary text-muted";
+        <div class="d-flex flex-column gap-3">
+            @foreach (var task in Model)
+            {
+                bool isOverdue = task.Status == TodoTaskStatus.Active && task.DueDate.Date < DateTime.Today;
+                bool isCompleted = task.Status == TodoTaskStatus.Completed;
+                bool isCancelled = task.Status == TodoTaskStatus.Cancelled;
 
-                        <tr class="@rowClass">
-                            <td class="fw-bold table-title-column">@task.Title</td>
-                            <td>
-                                <span class="badge bg-secondary">
+                string borderClass = isOverdue ? "border-danger" : (isCompleted ? "border-success" : "border-primary");
+                string opacityClass = (isCompleted || isCancelled) ? "opacity-75 bg-light" : "bg-white";
+
+                <div class="card shadow-sm border-0 rounded-3 border-start border-4 @borderClass @opacityClass transition-hover">
+                    <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4">
+
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-2 gap-2">
+                                <h5 class="fw-bold mb-0 @(isCompleted ? "text-decoration-line-through text-muted" : "text-dark")">
+                                    <a asp-controller="TodoTask" asp-action="Details" asp-route-id="@task.Id" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)" class="text-decoration-none text-inherit">@task.Title</a>
+                                </h5>
+                                @if (isOverdue)
+                                {
+                                    <span class="badge bg-danger rounded-pill px-2">Overdue!</span>
+                                }
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-3 align-items-center mt-2">
+                                <span class="badge bg-secondary rounded-pill fw-normal fs-6">
                                     @(string.IsNullOrEmpty(task.TodoListTitle) ? $"List #{task.TodoListId}" : task.TodoListTitle)
                                 </span>
-                            </td>
-                            <td>
-                                @task.DueDate.ToString("dd.MM.yyyy")
-                                @if (task.Status == TodoTaskStatus.Active && task.DueDate.Date < DateTime.Today)
-                                {
-                                    <span class="badge bg-danger ms-2">Overdue!</span>
-                                }
-                            </td>
-                            <td><strong>@task.Status.ToString()</strong></td>
+                                <small class="text-muted fw-medium">
+                                    Due Date: @task.DueDate.ToString("dd MMM yyyy")
+                                </small>
+                            </div>
+                        </div>
 
-                            <td>
-                                <form asp-action="ChangeStatus" method="post">
-                                    <input type="hidden" name="id" value="@task.Id" />
-                                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                        <div class="d-flex align-items-center">
+                            <form asp-action="ChangeStatus" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@task.Id" />
+                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
 
-                                    <div class="d-flex gap-2" style="max-width: 230px;">
-
-                                        <select name="newStatus" class="form-select form-select-sm">
-                                            @foreach (var status in Enum.GetValues<TodoTaskStatus>())
+                                <div class="input-group input-group-sm shadow-sm" style="width: 220px;">
+                                    <select name="newStatus" class="form-select fw-semibold text-secondary">
+                                        @foreach (var status in Enum.GetValues<TodoTaskStatus>())
+                                        {
+                                            if (status.Equals(task.Status))
                                             {
-                                                if (status.Equals(task.Status))
-                                                {
-                                                    <option value="@status" selected>@status</option>
-                                                }
-                                                else
-                                                {
-                                                    <option value="@status">@status</option>
-                                                }
+                                                <option value="@status" selected>@status</option>
                                             }
-                                        </select>
-                                        <button type="submit" class="btn btn-sm btn-outline-primary btn-outline-bg-white">Save</button>
-                                    </div>
-                                </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                                            else
+                                            {
+                                                <option value="@status">@status</option>
+                                            }
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn @(isCompleted ? "btn-outline-success" : "btn-primary")">Update</button>
+                                </div>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            }
         </div>
     }
 </div>
+<div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+    @{
+        var queryParts = new List<string>();
+        foreach (var key in Context.Request.Query.Keys)
+        {
+            if (key.ToLower() != "pagenumber" && key.ToLower() != "statusfilter" && key.ToLower() != "sortby")
+            {
+                queryParts.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(Context.Request.Query[key].ToString())}");
+            }
+        }
+
+        // Тепер пусті значення зберігаються в рядку: "statusFilter="
+        queryParts.Add($"statusFilter={(currentStatus.HasValue ? currentStatus.Value.ToString() : "")}");
+        queryParts.Add($"sortBy={(currentSort.HasValue ? currentSort.Value.ToString() : "")}");
+
+        var baseQuery = string.Join("&", queryParts);
+    }
+
+    <a href="@Url.Action("Index")?@(baseQuery)&pageNumber=@(ViewBag.CurrentPage - 1)"
+       class="btn btn-outline-secondary px-4 fw-semibold @(ViewBag.CurrentPage <= 1 ? "disabled" : "")"
+       @(ViewBag.CurrentPage <= 1 ? "tabindex=\"-1\" aria-disabled=\"true\"" : "")>
+        &larr; Previous
+    </a>
+
+    <span class="text-muted fw-medium">Page @ViewBag.CurrentPage</span>
+
+    @{
+        var pageSize = ViewBag.PageSize ?? 10;
+        var hasNextPage = Model.Count() == pageSize;
+    }
+
+    <a href="@Url.Action("Index")?@(baseQuery)&pageNumber=@(ViewBag.CurrentPage + 1)"
+       class="btn btn-outline-secondary px-4 fw-semibold @(!hasNextPage ? "disabled" : "")"
+       @(!hasNextPage ? "tabindex=\"-1\" aria-disabled=\"true\"" : "")>
+        Next &rarr;
+    </a>
+</div>
+
+<style>
+    .transition-hover {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .transition-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+    }
+    .text-inherit { color: inherit; }
+    .text-inherit:hover { color: #0d6efd; }
+</style>

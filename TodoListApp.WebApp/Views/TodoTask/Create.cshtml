@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Add New Task";
     int todoListId = ViewBag.TodoListId;
+
+    var assignees = ViewBag.Assignees as IEnumerable<CollaboratorDto> ?? new List<CollaboratorDto>();
+    var assigneesList = new SelectList(assignees, "UserId", "UserId");
 }
 
 <div class="container mt-4">
@@ -25,10 +28,18 @@
                 </div>
 
                 <div class="row">
-                    <div class="mb-3">
+                    <div class="col-md-6 mb-3">
                         <label asp-for="DueDate" for="DueDate" class="form-label">Due Date <span class="text-danger">*</span></label>
                         <input asp-for="DueDate" id="DueDate" type="date" class="form-control" />
                         <span asp-validation-for="DueDate" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="AssignedToUserId" for="AssignedToUserId" class="form-label">Assign To</label>
+                        <select asp-for="AssignedToUserId" id="AssignedToUserId" class="form-select" asp-items="assigneesList">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                        <span asp-validation-for="AssignedToUserId" class="text-danger"></span>
                     </div>
                 </div>
 

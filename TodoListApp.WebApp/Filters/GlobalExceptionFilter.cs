@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 
 namespace TodoListApp.WebApp.Filters;
 
-public class GlobalExceptionFilter : IExceptionFilter
+public partial class GlobalExceptionFilter : IExceptionFilter
 {
     private readonly ILogger<GlobalExceptionFilter> logger;
     private readonly IModelMetadataProvider modelMetadataProvider;
@@ -18,11 +18,12 @@ public class GlobalExceptionFilter : IExceptionFilter
 
     public void OnException(ExceptionContext context)
     {
-        var controllerName = context.RouteData.Values["controller"];
-        var actionName = context.RouteData.Values["action"];
+        ArgumentNullException.ThrowIfNull(context);
 
-        this.logger.LogError(context.Exception, "Unhandled exception in {Controller}/{Action}. Message: {Message}",
-            controllerName, actionName, context.Exception.Message);
+        var controllerName = context.RouteData.Values["controller"]?.ToString();
+        var actionName = context.RouteData.Values["action"]?.ToString();
+
+        this.LogUnhandledException(context.Exception, controllerName, actionName, context.Exception.Message);
 
         if (context.HttpContext.Request.Method == "GET")
         {
@@ -30,7 +31,7 @@ public class GlobalExceptionFilter : IExceptionFilter
         }
         else
         {
-            var result = new ViewResult { ViewName = actionName?.ToString() };
+            var result = new ViewResult { ViewName = actionName };
 
             var viewData = new ViewDataDictionary(this.modelMetadataProvider, context.ModelState);
             viewData.ModelState.AddModelError(string.Empty, "An unexpected error occurred while communicating with the server. Please try again.");
@@ -41,4 +42,7 @@ public class GlobalExceptionFilter : IExceptionFilter
 
         context.ExceptionHandled = true;
     }
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "Unhandled exception in {Controller}/{Action}. Message: {Message}")]
+    private partial void LogUnhandledException(Exception ex, string? controller, string? action, string message);
 }

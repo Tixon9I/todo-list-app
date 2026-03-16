@@ -56,6 +56,10 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     b.Property<int>("TodoTaskEntityId")
                         .HasColumnType("int");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TodoTaskEntityId");
@@ -71,6 +75,10 @@ namespace TodoListApp.Todo.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
 
+                    b.Property<string>("CreatorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -79,6 +87,32 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Tags");
+                });
+
+            modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoListCollaboratorEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TodoListId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TodoListId");
+
+                    b.ToTable("TodoListCollaborators");
                 });
 
             modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", b =>
@@ -95,6 +129,10 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -171,6 +209,17 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     b.Navigation("TodoTask");
                 });
 
+            modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoListCollaboratorEntity", b =>
+                {
+                    b.HasOne("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", "TodoList")
+                        .WithMany("Collaborators")
+                        .HasForeignKey("TodoListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TodoList");
+                });
+
             modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoTaskEntity", b =>
                 {
                     b.HasOne("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", "TodoList")
@@ -184,6 +233,8 @@ namespace TodoListApp.Todo.DataAccess.Migrations
 
             modelBuilder.Entity("TodoListApp.Todo.DataAccess.Entities.TodoListEntity", b =>
                 {
+                    b.Navigation("Collaborators");
+
                     b.Navigation("TodoTasks");
                 });
 

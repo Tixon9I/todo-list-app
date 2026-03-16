@@ -3,78 +3,285 @@
 @{
     ViewData["Title"] = "Tasks List";
     int todoListId = ViewBag.TodoListId;
+
+    var collaborators = ViewBag.Collaborators as IEnumerable<CollaboratorDto> ?? new List<CollaboratorDto>();
+
+    var currentUserEmail = User.Identity?.Name;
+    var collaboratorDtos = collaborators.ToList();
+    bool isOwner = collaboratorDtos.Any(c => c.Role == "Owner" && c.UserId == currentUserEmail);
 }
 
-<div class="container mt-4">
+<div class="container mt-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>@ViewData["Title"]</h2>
         <div>
-            <a asp-controller="TodoList" asp-action="Index" class="btn btn-outline-secondary me-2">Back to Lists</a>
+            <a asp-controller="TodoList" asp-action="Index" class="btn btn-sm btn-outline-secondary mb-2">
+                ← Back to Lists
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <h2 class="fw-bold text-dark mb-0">@ViewData["Title"]</h2>
 
-            <a asp-action="Create" asp-route-todoListId="@todoListId" class="btn btn-primary">+ Add Task</a>
+                <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#shareModal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">
+                      <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
+                    </svg>
+                    Share
+                </button>
+            </div>
         </div>
+
+        @if (ViewBag.CanEditList == true)
+        {
+            <a asp-action="Create" asp-route-todoListId="@todoListId" class="btn btn-primary fw-semibold px-4 py-2">
+                + Add Task
+            </a>
+        }
     </div>
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
-            There are no tasks in this list yet.
+        <div class="card shadow-sm border-0 rounded-3 text-center py-5 mt-4">
+            <div class="card-body">
+                <h5 class="text-muted fw-normal mb-3">There are no tasks in this list yet.</h5>
+                @if (ViewBag.CanEditList == true)
+                {
+                    <a asp-action="Create" asp-route-todoListId="@todoListId" class="btn btn-outline-primary">Create your first task</a>
+                }
+            </div>
         </div>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Title</th>
-                        <th>Description</th>
-                        <th>Due Date</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var task in Model)
-                    {
-                        string rowClass = "";
+        <div class="d-flex flex-column gap-3 mt-4">
+            @foreach (var task in Model)
+            {
+                bool isOverdue = task.Status == TodoTaskStatus.Active && task.DueDate.Date < DateTime.Today;
+                bool isCompleted = task.Status == TodoTaskStatus.Completed;
+                bool isCancelled = task.Status == TodoTaskStatus.Cancelled;
 
-                        if (task.Status == TodoTaskStatus.Active && task.DueDate.Date < DateTime.Today)
-                        {
-                            rowClass = "table-danger";
-                        }
-                        else if (task.Status == TodoTaskStatus.Completed)
-                        {
-                            rowClass = "table-success text-muted";
-                        }
-                        else if (task.Status == TodoTaskStatus.Cancelled)
-                        {
-                            rowClass = "table-secondary text-muted";
-                        }
+                string borderClass = isOverdue ? "border-danger" : (isCompleted ? "border-success" : "border-primary");
+                string opacityClass = (isCompleted || isCancelled) ? "opacity-75 bg-light" : "bg-white";
 
-                        <tr class="@rowClass">
-                            <td class="fw-bold table-title-column">@task.Title</td>
-                            <td class="text-break-all">@(string.IsNullOrEmpty(task.Description) ? "-" : task.Description)</td>
-                            <td>
-                                @task.DueDate.ToString("dd.MM.yyyy")
+                <div class="card shadow-sm border-0 rounded-3 border-start border-4 @borderClass @opacityClass transition-hover">
+                    <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
 
-                                @if (task.Status == TodoTaskStatus.Active && task.DueDate.Date < DateTime.Today)
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-2 gap-2">
+                                <h5 class="fw-bold mb-0 @(isCompleted ? "text-decoration-line-through text-muted" : "text-dark")">
+                                    @task.Title
+                                </h5>
+                                @if (isOverdue)
                                 {
-                                    <span class="badge bg-danger ms-2">Overdue!</span>
+                                    <span class="badge bg-danger rounded-pill px-2">Overdue!</span>
                                 }
-                            </td>
-                            <td>
-                                <strong>@task.Status.ToString()</strong>
-                            </td>
-                            <td>
-                                <a asp-action="Details" asp-route-id="@task.Id" class="btn btn-sm btn-outline-primary btn-outline-bg-white">View</a>
-                                <a asp-action="Edit" asp-route-id="@task.Id" class="btn btn-sm btn-outline-secondary btn-outline-bg-white">Edit</a>
-                                <a asp-action="Delete" asp-route-id="@task.Id" class="btn btn-sm btn-outline-danger btn-outline-bg-white">Delete</a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                            </div>
+                            <p class="text-secondary mb-0" style="font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                @(string.IsNullOrEmpty(task.Description) ? "No description." : task.Description)
+                            </p>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row align-items-md-center gap-4">
+                            <div class="text-md-end">
+                                <div class="mb-1">
+                                    @{
+                                        string statusBg = task.Status switch {
+                                            TodoTaskStatus.Active => "bg-primary",
+                                            TodoTaskStatus.Completed => "bg-success",
+                                            TodoTaskStatus.Cancelled => "bg-secondary",
+                                            _ => "bg-dark"
+                                        };
+                                    }
+                                    <span class="badge @statusBg rounded-pill px-3 py-1">@task.Status</span>
+                                </div>
+                                <small class="text-muted fw-medium text-nowrap">
+                                    Due: @task.DueDate.ToString("dd MMM yyyy")
+                                </small>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@task.Id" class="btn btn-sm btn-outline-primary px-3">View</a>
+
+                                @if (task.CanEdit)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@task.Id" class="btn btn-sm btn-outline-secondary px-3">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@task.Id" class="btn btn-sm btn-outline-danger px-3">Delete</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
         </div>
     }
 </div>
+
+<div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+    <a asp-action="Index"
+       asp-route-todoListId="@todoListId"
+       asp-route-pageNumber="@(ViewBag.CurrentPage - 1)"
+       class="btn btn-outline-secondary px-4 fw-semibold @(ViewBag.CurrentPage <= 1 ? "disabled" : "")">
+        &larr; Previous
+    </a>
+
+    <span class="text-muted fw-medium">Page @ViewBag.CurrentPage</span>
+
+    <a asp-action="Index"
+       asp-route-todoListId="@todoListId"
+       asp-route-pageNumber="@(ViewBag.CurrentPage + 1)"
+       class="btn btn-outline-secondary px-4 fw-semibold @(Model.Count() < ViewBag.PageSize ? "disabled" : "")">
+        Next &rarr;
+    </a>
+</div>
+
+<div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-light">
+        <h5 class="modal-title fw-bold" id="shareModalLabel">Share this List</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+
+          @if (isOwner)
+          {
+              <form asp-action="AddCollaborator" method="post" class="mb-4 pb-3 border-bottom share-form">
+                  <input type="hidden" name="todoListId" value="@todoListId" />
+
+                  <label for="inviteEmail" class="form-label fw-semibold text-muted small mb-1">Invite people</label>
+
+                  <div class="input-group">
+                      <input type="email" id="inviteEmail" name="userId" class="form-control" placeholder="Enter Email..." required />
+
+                      <select name="role" class="form-select" style="max-width: 120px;" required aria-label="Select role">
+                          <option value="Editor">Editor</option>
+                          <option value="Viewer">Viewer</option>
+                      </select>
+                      <button type="submit" class="btn btn-primary">Invite</button>
+                  </div>
+              </form>
+          }
+
+        <h6 class="fw-semibold text-muted small mb-3">People with access</h6>
+        <div class="d-flex flex-column gap-2">
+
+            @foreach(var collab in collaboratorDtos)
+            {
+                bool isThisOwner = collab.Role == "Owner";
+
+                <div class="d-flex justify-content-between align-items-center p-2 rounded hover-bg-light">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="bg-@(isThisOwner ? "primary" : "secondary") text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 35px; height: 35px;">
+                            @(isThisOwner ? "O" : "U")
+                        </div>
+                        <div>
+                            <div class="fw-medium text-dark" style="font-size: 0.95rem;">@collab.UserId</div>
+                            <div class="text-muted" style="font-size: 0.8rem;">
+                                @(isThisOwner ? "Owner" : "Collaborator")
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (isThisOwner)
+                    {
+                        <span class="badge bg-secondary">Owner</span>
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            @if (isOwner)
+                            {
+                                <form asp-action="AddCollaborator" method="post" class="m-0 share-form">
+                                    <input type="hidden" name="todoListId" value="@todoListId" />
+                                    <input type="hidden" name="userId" value="@collab.UserId" />
+                                    <select name="role" class="form-select form-select-sm text-secondary bg-light border-0" style="width: 90px; font-size: 0.8rem; cursor: pointer;">
+                                        @if(collab.Role == "Editor") {
+                                            <option value="Editor" selected>Editor</option>
+                                            <option value="Viewer">Viewer</option>
+                                        } else {
+                                            <option value="Editor">Editor</option>
+                                            <option value="Viewer" selected>Viewer</option>
+                                        }
+                                    </select>
+                                </form>
+
+                                <form asp-action="RemoveCollaborator" method="post" class="m-0 share-form">
+                                    <input type="hidden" name="todoListId" value="@todoListId" />
+                                    <input type="hidden" name="userId" value="@collab.UserId" />
+                                    <button type="submit" class="btn btn-sm btn-link text-danger text-decoration-none py-0 px-1" style="font-size: 0.8rem;">Remove</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="badge border text-dark">@collab.Role</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+    .transition-hover {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .transition-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+    }
+    .hover-bg-light:hover {
+        background-color: #f8f9fa;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modalBody = document.querySelector('#shareModal .modal-body');
+
+        modalBody.addEventListener('change', function(e) {
+            if (e.target.name === 'role' && e.target.closest('.share-form')) {
+                const form = e.target.closest('form');
+                submitFormAjax(form);
+            }
+        });
+
+        modalBody.addEventListener('submit', function(e) {
+            if (e.target.classList.contains('share-form')) {
+                e.preventDefault();
+                submitFormAjax(e.target);
+            }
+        });
+
+        function submitFormAjax(form) {
+            modalBody.style.opacity = '0.5';
+            modalBody.style.pointerEvents = 'none';
+
+            fetch(form.action, {
+                method: form.method,
+                body: new FormData(form)
+            })
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newModalBody = doc.querySelector('#shareModal .modal-body');
+                if (newModalBody) {
+                    modalBody.innerHTML = newModalBody.innerHTML;
+                }
+
+                modalBody.style.opacity = '1';
+                modalBody.style.pointerEvents = 'auto';
+            })
+            .catch(err => {
+                console.error('AJAX Error:', err);
+                modalBody.style.opacity = '1';
+                modalBody.style.pointerEvents = 'auto';
+                alert('Something went wrong. Please try again.');
+            });
+        }
+    });
+</script>

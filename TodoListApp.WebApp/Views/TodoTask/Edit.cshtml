@@ -2,48 +2,83 @@
 
 @{
     ViewData["Title"] = "Edit Task";
-    int todoListId = ViewBag.TodoListId;
+
+    int todoListId = Model.TodoListId;
+    string safeDueDate = Model.DueDate.ToString("yyyy-MM-dd");
+
+    bool isOverdue = Model.Status == TodoTaskStatus.Active && Model.DueDate.Date < DateTime.Today;
+
+    var assignees = ViewBag.Assignees as IEnumerable<CollaboratorDto> ?? new List<CollaboratorDto>();
+    var assigneesList = new SelectList(assignees, "UserId", "UserId");
 }
 
 <div class="container mt-4">
-    <h2>@ViewData["Title"]</h2>
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <h2 class="mb-0">@ViewData["Title"]</h2>
+        @if (isOverdue)
+        {
+            <span class="badge bg-danger rounded-pill fs-6 px-3">Overdue - Status Only</span>
+        }
+    </div>
     <hr />
+
     <div class="row">
         <div class="col-md-6">
             <form asp-action="Edit" method="post">
                 <input type="hidden" asp-for="Id" />
                 <input type="hidden" asp-for="TodoListId" />
 
+                @if (isOverdue)
+                {
+                    <div class="alert alert-warning small py-2 mb-4">
+                        This task is overdue. You can only change its status.
+                    </div>
+                }
+
                 <div class="mb-3">
                     <label asp-for="Title" for="Title" class="form-label">Task Title <span class="text-danger">*</span></label>
-                    <input asp-for="Title" id="Title" class="form-control" />
+                    <input asp-for="Title" id="Title" class="form-control" readonly="@(isOverdue ? "readonly" : null)" />
                     <span asp-validation-for="Title" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3">
                     <label asp-for="Description" for="Description" class="form-label">Description</label>
-                    <textarea asp-for="Description" id="Description" class="form-control" rows="3"></textarea>
+                    <textarea asp-for="Description" id="Description" class="form-control" rows="3" readonly="@(isOverdue ? "readonly" : null)"></textarea>
                     <span asp-validation-for="Description" class="text-danger"></span>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label asp-for="DueDate" for="DueDate" class="form-label">Due Date <span class="text-danger">*</span></label>
-                        <input asp-for="DueDate" id="DueDate" type="date" class="form-control" value="@Model.DueDate.ToString("yyyy-MM-dd")" />
+                        <input asp-for="DueDate" id="DueDate" type="date" class="form-control" value="@safeDueDate" readonly="@(isOverdue ? "readonly" : null)" />
                         <span asp-validation-for="DueDate" class="text-danger"></span>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="Status" for="Status" class="form-label">Status</label>
-                        <select asp-for="Status" id="Status" class="form-select" asp-items="Html.GetEnumSelectList<TodoTaskStatus>()">
+                        <label asp-for="AssignedToUserId" for="AssignedToUserId" class="form-label">Assign To</label>
+
+                        @if (isOverdue)
+                        {
+                            <input type="hidden" asp-for="AssignedToUserId" id="HiddenAssignedToUserId" />
+                        }
+
+                        <select asp-for="AssignedToUserId" id="AssignedToUserId" class="form-select" asp-items="assigneesList" disabled="@(isOverdue ? "disabled" : null)">
+                            <option value="">-- Unassigned --</option>
                         </select>
-                        <span asp-validation-for="Status" class="text-danger"></span>
+                        <span asp-validation-for="AssignedToUserId" class="text-danger"></span>
                     </div>
                 </div>
 
                 <div class="mb-3 mt-4">
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                    <a asp-action="Index" asp-route-todoListId="@todoListId" class="btn btn-secondary">Cancel</a>
+                    <label asp-for="Status" for="Status" class="form-label">Task Status</label>
+                    <select asp-for="Status" id="Status" class="form-select border-primary shadow-sm w-50" asp-items="Html.GetEnumSelectList<TodoTaskStatus>()">
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3 mt-4">
+                    <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                    <a asp-action="Index" asp-route-todoListId="@todoListId" class="btn btn-secondary px-4 ms-2">Cancel</a>
                 </div>
             </form>
         </div>

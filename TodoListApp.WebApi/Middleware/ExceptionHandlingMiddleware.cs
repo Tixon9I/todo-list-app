@@ -3,6 +3,7 @@ using System.Text.Json;
 
 namespace TodoListApp.WebApi.Middleware;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by DI")]
 internal sealed partial class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate next;
@@ -51,6 +52,11 @@ internal sealed partial class ExceptionHandlingMiddleware
                 this.LogBadRequestArgument(exception);
                 break;
 
+            case UnauthorizedAccessException:
+                response.StatusCode = (int)HttpStatusCode.Forbidden;
+                this.LogUnauthorizedAccess(exception);
+                break;
+
             default:
                 response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 errorResponse = new { message = "Internal Server Error" };
@@ -70,4 +76,7 @@ internal sealed partial class ExceptionHandlingMiddleware
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "An unexpected error occurred.")]
     private partial void LogUnexpectedError(Exception ex);
+
+    [LoggerMessage(EventId = 4, Level = LogLevel.Warning, Message = "Unauthorized access attempt.")]
+    private partial void LogUnauthorizedAccess(Exception ex);
 }

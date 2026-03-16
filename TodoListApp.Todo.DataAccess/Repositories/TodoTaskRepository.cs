@@ -2,14 +2,21 @@ using Microsoft.EntityFrameworkCore;
 using TodoListApp.Todo.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Entities;
 using TodoListApp.Todo.DataAccess.Enums;
+using TodoListApp.Todo.DataAccess.Filters;
 using TodoListApp.Todo.DataAccess.Interfaces;
-using TodoListApp.WebApi.Models.DTO;
 using TaskStatus = TodoListApp.Todo.DataAccess.Enums.TaskStatus;
 
 namespace TodoListApp.Todo.DataAccess.Repositories;
 
+/// <summary>
+/// Repository implementation for managing to-do task entities.
+/// </summary>
 public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepository
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TodoTaskRepository"/> class.
+    /// </summary>
+    /// <param name="dbContext">The database context.</param>
     public TodoTaskRepository(TodoListDbContext dbContext)
         : base(dbContext)
     {
@@ -21,6 +28,7 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
             .Include(t => t.Tags)
             .Include(t => t.Comments)
             .Include(t => t.TodoList)
+            .ThenInclude(l => l.Collaborators)
             .FirstOrDefaultAsync(t => t.Id == id);
     }
 
@@ -82,7 +90,9 @@ public class TodoTaskRepository : BaseRepository<TodoTaskEntity>, ITodoTaskRepos
 
         var query = this.DbSet
             .Include(t => t.Tags)
-            .Where(t => t.AssignedToUserId == userId).AsQueryable();
+            .Include(t => t.TodoList)
+            .Where(t => t.TodoList.OwnerId == userId || t.TodoList.Collaborators.Any(c => c.UserId == userId))
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(parameters.Title))
         {

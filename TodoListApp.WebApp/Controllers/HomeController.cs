@@ -4,8 +4,15 @@ using TodoListApp.WebApp.Models;
 
 namespace TodoListApp.WebApp.Controllers;
 
+/// <summary>
+/// Controller for handling general application pages such as error display.
+/// </summary>
 public class HomeController : Controller
 {
+    /// <summary>
+    /// Displays the error page with request tracking information.
+    /// </summary>
+    /// <returns>The error view.</returns>
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

@@ -29,9 +29,36 @@
                            asp-area="" asp-controller="TodoList" asp-action="Index">My Lists</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link @(currentController == "Search" ? "fw-bold text-primary" : "text-dark")"
+                           asp-area="" asp-controller="Search" asp-action="Index">Search</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link @(currentController == "AssignedTask" ? "fw-bold text-primary" : "text-dark")"
                            asp-area="" asp-controller="AssignedTask" asp-action="Index">My Assigned Tasks</a>
                     </li>
+                </ul>
+
+                <ul class="navbar-nav ms-auto">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li class="nav-item d-flex align-items-center me-3 text-secondary">
+                            Hello, @User.Identity.Name!
+                        </li>
+                        <li class="nav-item">
+                            <form asp-controller="Auth" asp-action="Logout" method="post" class="form-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm mt-1">Logout</button>
+                            </form>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Auth" asp-action="Register">Register</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Auth" asp-action="Login">Login</a>
+                        </li>
+                    }
                 </ul>
             </div>
         </div>
@@ -44,7 +71,7 @@
 
 <footer class="border-top text-muted py-3">
     <div class="container text-center">
-        &copy; @DateTime.Now.Year - TodoManager (Diploma Project)
+        &copy; @DateTime.Now.Year - TodoManager
     </div>
 </footer>
 

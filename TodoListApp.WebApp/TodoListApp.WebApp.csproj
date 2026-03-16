@@ -26,4 +26,8 @@
       <ProjectReference Include="..\TodoListApp.WebApi.Models\TodoListApp.WebApi.Models.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <_ContentIncludedByDefault Remove="Views\Tag\Index.cshtml" />
+    </ItemGroup>
+
 </Project>

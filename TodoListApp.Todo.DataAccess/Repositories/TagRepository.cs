@@ -5,8 +5,15 @@ using TodoListApp.Todo.DataAccess.Interfaces;
 
 namespace TodoListApp.Todo.DataAccess.Repositories;
 
+/// <summary>
+/// Repository implementation for managing tag entities.
+/// </summary>
 public class TagRepository : BaseRepository<TagEntity>, ITagRepository
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TagRepository"/> class.
+    /// </summary>
+    /// <param name="dbContext">The database context.</param>
     public TagRepository(TodoListDbContext dbContext)
         : base(dbContext)
     {
@@ -21,7 +28,7 @@ public class TagRepository : BaseRepository<TagEntity>, ITagRepository
     public async Task<IEnumerable<TagEntity>> GetAllTagsForUserAsync(string userId)
     {
         return await this.DbSet
-            .Where(tag => tag.Tasks.Any(task => task.AssignedToUserId == userId))
+            .Where(tag => tag.CreatorId == userId || tag.Tasks.Any(task => task.AssignedToUserId == userId))
             .ToListAsync();
     }
 }

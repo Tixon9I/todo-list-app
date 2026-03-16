@@ -4,8 +4,14 @@ using TodoListApp.WebApi.Models.DTO;
 
 namespace TodoListApp.Services.Mappings;
 
+/// <summary>
+/// AutoMapper profile for to-do task mappings.
+/// </summary>
 public class TodoTaskProfile : Profile
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TodoTaskProfile"/> class.
+    /// </summary>
     public TodoTaskProfile()
     {
         this.CreateMap<TodoTask, TodoTaskEntity>()

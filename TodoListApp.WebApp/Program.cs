@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using TodoListApp.WebApp.Filters;
 using TodoListApp.WebApp.Services;
 
@@ -8,19 +9,34 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add<GlobalExceptionFilter>();
 });
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Auth/Login";
+        options.AccessDeniedPath = "/Auth/AccessDenied";
+        options.Cookie.Name = "TodoListApp.Auth";
+    });
+
 var apiBaseUrl = builder.Configuration.GetValue<string>("ApiSettings:TodoApiBaseUrl");
 
-ArgumentNullException.ThrowIfNull(apiBaseUrl);
+builder.Services.AddHttpClient<IAuthWebApiService, AuthWebApiService>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+});
+
+builder.Services.AddTransient<TodoListApp.WebApp.Handlers.AuthDelegatingHandler>();
 
 builder.Services.AddHttpClient<ITodoListWebApiService, TodoListWebApiService>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);
-});
+}).AddHttpMessageHandler<TodoListApp.WebApp.Handlers.AuthDelegatingHandler>();
 
 builder.Services.AddHttpClient<ITodoTaskWebApiService, TodoTaskWebApiService>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);
-});
+}).AddHttpMessageHandler<TodoListApp.WebApp.Handlers.AuthDelegatingHandler>();
 
 var app = builder.Build();
 
@@ -35,6 +51,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

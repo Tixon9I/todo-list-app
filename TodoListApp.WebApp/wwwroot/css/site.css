@@ -37,3 +37,8 @@ footer {
     hyphens: auto;
 }
 
+.hover-opacity:hover
+{
+    opacity: 0.8;
+}
+

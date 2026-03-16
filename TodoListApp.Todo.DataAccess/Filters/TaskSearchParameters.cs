@@ -1,4 +1,4 @@
-namespace TodoListApp.WebApi.Models.DTO;
+namespace TodoListApp.Todo.DataAccess.Filters;
 
 public class TaskSearchParameters : PaginationParameters
 {

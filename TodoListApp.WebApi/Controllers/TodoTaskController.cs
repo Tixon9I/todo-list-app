@@ -1,12 +1,18 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TodoListApp.Services.Interfaces;
 using TodoListApp.Todo.DataAccess.Enums;
+using TodoListApp.Todo.DataAccess.Filters;
 using TodoListApp.WebApi.Helpers;
 using TodoListApp.WebApi.Models.DTO;
 using TodoListApp.WebApi.Models.Enums;
 
 namespace TodoListApp.WebApi.Controllers;
 
+/// <summary>
+/// API controller for managing to-do tasks, including CRUD operations, tags, comments, search, and assignment.
+/// </summary>
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public partial class TodoTaskController : ControllerBase
@@ -14,23 +20,40 @@ public partial class TodoTaskController : ControllerBase
     private readonly ITodoTaskDatabaseService taskService;
     private readonly ILogger<TodoTaskController> logger;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TodoTaskController"/> class.
+    /// </summary>
+    /// <param name="taskService">The task database service.</param>
+    /// <param name="logger">The logger instance.</param>
     public TodoTaskController(ITodoTaskDatabaseService taskService, ILogger<TodoTaskController> logger)
     {
         this.taskService = taskService;
         this.logger = logger;
     }
 
+    /// <summary>
+    /// Creates a new task in the specified to-do list.
+    /// </summary>
+    /// <param name="todoListId">The to-do list identifier.</param>
+    /// <param name="taskDto">The task data.</param>
+    /// <returns>The created task.</returns>
     [HttpPost("list/{todoListId}")]
     public async Task<ActionResult<TodoTaskModel>> Create(int todoListId, [FromBody] TodoTask taskDto)
     {
         this.LogCreatingTask(todoListId);
 
-        var fakeUserId = "test-user-id-123";
-        var createdTask = await this.taskService.AddAsync(todoListId, taskDto, fakeUserId);
+        var currentUserId = this.GetCurrentUserId();
+        var createdTask = await this.taskService.AddAsync(todoListId, taskDto, currentUserId);
 
         return this.CreatedAtAction(nameof(this.GetById), new { id = createdTask.Id }, createdTask);
     }
 
+    /// <summary>
+    /// Gets all tasks for a specific to-do list with pagination.
+    /// </summary>
+    /// <param name="todoListId">The to-do list identifier.</param>
+    /// <param name="pagination">Pagination parameters.</param>
+    /// <returns>A paginated collection of tasks.</returns>
     [HttpGet("list/{todoListId}")]
     public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAllByListId(
         int todoListId,
@@ -44,51 +67,90 @@ public partial class TodoTaskController : ControllerBase
 
         this.LogGettingTasksForList(todoListId, validPageNumber, validPageSize);
 
-        var todoTasks = await this.taskService.GetAllByListIdAsync(todoListId, pagination);
+        var currentUserId = this.GetCurrentUserId();
+
+        var todoTasks = await this.taskService.GetAllByListIdAsync(todoListId, pagination, currentUserId);
+
         return this.Ok(todoTasks);
     }
 
+    /// <summary>
+    /// Gets a task by its identifier.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <returns>The task details.</returns>
     [HttpGet("{id}")]
     public async Task<ActionResult<TodoTaskModel?>> GetById(int id)
     {
         this.LogGettingTaskById(id);
 
-        var task = await this.taskService.GetByIdAsync(id);
+        var currentUserId = this.GetCurrentUserId();
+
+        var task = await this.taskService.GetByIdAsync(id, currentUserId);
+
         return this.Ok(task);
     }
 
+    /// <summary>
+    /// Deletes a task by its identifier.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <returns>No content on success.</returns>
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
         this.LogDeletingTask(id);
 
-        await this.taskService.DeleteAsync(id);
+        var currentUserId = this.GetCurrentUserId();
+        await this.taskService.DeleteAsync(id, currentUserId);
+
         return this.NoContent();
     }
 
+    /// <summary>
+    /// Updates an existing task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="taskDto">The updated task data.</param>
+    /// <returns>No content on success.</returns>
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] TodoTask taskDto)
     {
         this.LogUpdatingTask(id);
 
-        await this.taskService.UpdateAsync(id, taskDto);
+        var currentUserId = this.GetCurrentUserId();
+        await this.taskService.UpdateAsync(id, taskDto, currentUserId);
+
         return this.NoContent();
     }
 
+    /// <summary>
+    /// Changes the status of a task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="newStatus">The new status to set.</param>
+    /// <returns>No content on success.</returns>
     [HttpPatch("{id}/status")]
     public async Task<IActionResult> ChangeStatus(int id, [FromQuery] TodoTaskStatus newStatus)
     {
         this.LogChangingTaskStatus(id, newStatus);
 
+        var currentUserId = this.GetCurrentUserId();
         var dbStatus = (Todo.DataAccess.Enums.TaskStatus)newStatus;
-        await this.taskService.ChangeStatusAsync(id, dbStatus);
+        await this.taskService.ChangeStatusAsync(id, dbStatus, currentUserId);
 
         return this.NoContent();
     }
 
+    /// <summary>
+    /// Gets tasks assigned to the current user with optional filtering and sorting.
+    /// </summary>
+    /// <param name="pagination">Pagination parameters.</param>
+    /// <param name="statusFilter">Optional status filter.</param>
+    /// <param name="sortBy">Optional sort option.</param>
+    /// <returns>A paginated collection of assigned tasks.</returns>
     [HttpGet("assigned")]
     public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAssignedTasksAsync(
-        string userId,
         [FromQuery] PaginationParameters pagination,
         [FromQuery] TodoTaskStatus? statusFilter = null,
         [FromQuery] TaskSortOption? sortBy = null)
@@ -101,7 +163,7 @@ public partial class TodoTaskController : ControllerBase
 
         this.LogGettingAssignedTasks(validPageNumber, validPageSize);
 
-        var fakeUserId = "test-user-id-123";
+        var currentUserId = this.GetCurrentUserId();
 
         Todo.DataAccess.Enums.TaskStatus? dbStatus = null;
         if (statusFilter.HasValue)
@@ -109,10 +171,15 @@ public partial class TodoTaskController : ControllerBase
             dbStatus = (Todo.DataAccess.Enums.TaskStatus)statusFilter.Value;
         }
 
-        var tasks = await this.taskService.GetAssignedTasksAsync(fakeUserId, pagination, dbStatus, sortBy);
+        var tasks = await this.taskService.GetAssignedTasksAsync(currentUserId, pagination, dbStatus, sortBy);
         return this.Ok(tasks);
     }
 
+    /// <summary>
+    /// Searches for tasks based on the specified criteria.
+    /// </summary>
+    /// <param name="filter">Search and pagination parameters.</param>
+    /// <returns>A paginated collection of matching tasks.</returns>
     [HttpGet("search")]
     public async Task<ActionResult<IEnumerable<TodoTaskModel>>> SearchTasks(
         [FromQuery] TaskSearchParameters filter)
@@ -125,13 +192,19 @@ public partial class TodoTaskController : ControllerBase
 
         this.LogSearchingTasks(filter.Title, filter.CreationDate, filter.DueDate, validPageNumber, validPageSize);
 
-        var fakeUserId = "test-user-id-123";
+        var currentUserId = this.GetCurrentUserId();
 
-        var tasks = await this.taskService.SearchTasksAsync(fakeUserId, filter);
+        var tasks = await this.taskService.SearchTasksAsync(currentUserId, filter);
 
         return this.Ok(tasks);
     }
 
+    /// <summary>
+    /// Adds a tag to a task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="tagName">The tag name to add.</param>
+    /// <returns>No content on success.</returns>
     [HttpPost("{id}/tags")]
     public async Task<IActionResult> AddTag(int id, [FromQuery] string tagName)
     {
@@ -140,46 +213,91 @@ public partial class TodoTaskController : ControllerBase
             return this.BadRequest("Tag name cannot be empty.");
         }
 
+        var currentUserId = this.GetCurrentUserId();
+
         this.LogAddingTagToTask(id, tagName);
-        await this.taskService.AddTagToTaskAsync(id, tagName);
+        await this.taskService.AddTagToTaskAsync(id, tagName, currentUserId);
 
         return this.NoContent();
     }
 
+    /// <summary>
+    /// Removes a tag from a task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="tagId">The tag identifier to remove.</param>
+    /// <returns>No content on success.</returns>
     [HttpDelete("{id}/tags/{tagId}")]
     public async Task<IActionResult> RemoveTag(int id, int tagId)
     {
         this.LogRemovingTagFromTask(id, tagId);
-        await this.taskService.RemoveTagFromTaskAsync(id, tagId);
+
+        var currentUserId = this.GetCurrentUserId();
+        await this.taskService.RemoveTagFromTaskAsync(id, tagId, currentUserId);
 
         return this.NoContent();
     }
 
+    /// <summary>
+    /// Adds a comment to a task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="commentDto">The comment data.</param>
+    /// <returns>The created comment.</returns>
     [HttpPost("{id}/comments")]
     public async Task<ActionResult<CommentModel>> AddComment(int id, [FromBody] Comment commentDto)
     {
         this.LogAddingComment(id);
 
-        var result = await this.taskService.AddCommentToTaskAsync(id, commentDto);
+        var currentUserId = this.GetCurrentUserId();
+
+        var result = await this.taskService.AddCommentToTaskAsync(id, commentDto, currentUserId);
         return this.Ok(result);
     }
 
+    /// <summary>
+    /// Updates an existing comment on a task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="commentId">The comment identifier.</param>
+    /// <param name="commentDto">The updated comment data.</param>
+    /// <returns>The updated comment.</returns>
     [HttpPut("{id}/comments/{commentId}")]
     public async Task<ActionResult<CommentModel>> UpdateComment(int id, int commentId, [FromBody] Comment commentDto)
     {
         this.LogUpdatingComment(id, commentId);
 
-        var result = await this.taskService.UpdateCommentAsync(id, commentId, commentDto);
+        var currentUserId = this.GetCurrentUserId();
+        var result = await this.taskService.UpdateCommentAsync(id, commentId, commentDto, currentUserId);
+
         return this.Ok(result);
     }
 
+    /// <summary>
+    /// Deletes a comment from a task.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="commentId">The comment identifier.</param>
+    /// <returns>No content on success.</returns>
     [HttpDelete("{id}/comments/{commentId}")]
     public async Task<IActionResult> DeleteComment(int id, int commentId)
     {
         this.LogDeletingComment(id, commentId);
+        var currentUserId = this.GetCurrentUserId();
+        await this.taskService.RemoveCommentFromTaskAsync(id, commentId, currentUserId);
 
-        await this.taskService.RemoveCommentFromTaskAsync(id, commentId);
         return this.NoContent();
+    }
+
+    private string GetCurrentUserId()
+    {
+        var userId = this.User.FindFirst("Id")?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            throw new UnauthorizedAccessException("User is not authenticated.");
+        }
+
+        return userId;
     }
 
     [LoggerMessage(EventId = 201, Level = LogLevel.Information, Message = "Creating a new task in list {TodoListId}")]

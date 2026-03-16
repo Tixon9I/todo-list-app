@@ -1,14 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using TodoListApp.Todo.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Entities;
+using TodoListApp.Todo.DataAccess.Filters;
 using TodoListApp.Todo.DataAccess.Interfaces;
-using TodoListApp.WebApi.Models.DTO;
 
 namespace TodoListApp.Todo.DataAccess.Repositories;
 
+/// <summary>
+/// Base repository implementation providing standard CRUD operations for entities.
+/// </summary>
+/// <typeparam name="TEntity">The entity type that must inherit from <see cref="BaseEntity"/>.</typeparam>
 public class BaseRepository<TEntity> : IRepository<TEntity>
     where TEntity : BaseEntity
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseRepository{TEntity}"/> class.
+    /// </summary>
+    /// <param name="dbContext">The database context.</param>
     public BaseRepository(TodoListDbContext dbContext)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
@@ -17,8 +25,14 @@ public class BaseRepository<TEntity> : IRepository<TEntity>
         this.DbSet = dbContext.Set<TEntity>();
     }
 
+    /// <summary>
+    /// Gets the database context.
+    /// </summary>
     protected TodoListDbContext DbContext { get; }
 
+    /// <summary>
+    /// Gets the database set for the entity type.
+    /// </summary>
     protected DbSet<TEntity> DbSet { get; }
 
     public virtual async Task<IEnumerable<TEntity>> GetAllAsync(PaginationParameters paginationParameters)
