@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using TodoListApp.Identity.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Data;
 using TodoListApp.Todo.DataAccess.Entities;
 using TaskStatus = TodoListApp.Todo.DataAccess.Enums.TaskStatus;
@@ -11,17 +12,31 @@ public static class DataSeeder
     {
         using var scope = serviceProvider.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<TodoListDbContext>();
+        var identityContext = scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+
+        context.Comments.RemoveRange(context.Comments);
+        context.Tasks.RemoveRange(context.Tasks);
+        context.Tags.RemoveRange(context.Tags);
+        context.TodoLists.RemoveRange(context.TodoLists);
+
+        await context.SaveChangesAsync();
+
+        if (identityContext.RefreshTokens.Any())
+        {
+            identityContext.RefreshTokens.RemoveRange(identityContext.RefreshTokens);
+            await identityContext.SaveChangesAsync();
+        }
+
+        var users = userManager.Users.ToList();
+        foreach (var user in users)
+        {
+            await userManager.DeleteAsync(user);
+        }
 
         var johnId = await EnsureUserAsync(userManager, "john.owner@todo.com", "Password123!");
         var emmaId = await EnsureUserAsync(userManager, "emma.editor@todo.com", "Password123!");
         var alexId = await EnsureUserAsync(userManager, "alex.viewer@todo.com", "Password123!");
-
-        context.Comments.RemoveRange(context.Comments);
-        context.Tags.RemoveRange(context.Tags);
-        context.Tasks.RemoveRange(context.Tasks);
-        context.TodoLists.RemoveRange(context.TodoLists);
-        await context.SaveChangesAsync();
 
         var tagUrgent = new TagEntity { Name = "Urgent", CreatorId = johnId };
         var tagWork = new TagEntity { Name = "Work", CreatorId = johnId };
