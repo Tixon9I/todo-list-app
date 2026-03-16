@@ -16,7 +16,7 @@ public class TodoListRepository : BaseRepository<TodoListEntity>, ITodoListRepos
     /// </summary>
     /// <param name="dbContext">The database context.</param>
     public TodoListRepository(TodoListDbContext dbContext)
-    : base(dbContext)
+        : base(dbContext)
     {
     }
 
@@ -27,14 +27,19 @@ public class TodoListRepository : BaseRepository<TodoListEntity>, ITodoListRepos
             .FirstOrDefaultAsync(l => l.Id == id);
     }
 
-    public async Task<IEnumerable<TodoListEntity>> GetAllByUserIdAsync(string userId, PaginationParameters paginationParameters)
+    public Task<IEnumerable<TodoListEntity>> GetAllByUserIdAsync(string userId, PaginationParameters paginationParameters)
     {
         ArgumentNullException.ThrowIfNull(paginationParameters);
 
-        return await this.DbSet
-            .Where(list => list.OwnerId == userId || list.Collaborators.Any(c => c.UserId == userId))
-            .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
-            .Take(paginationParameters.PageSize)
-            .ToListAsync();
+        return GetAllByUserIdInternalAsync();
+
+        async Task<IEnumerable<TodoListEntity>> GetAllByUserIdInternalAsync()
+        {
+            return await this.DbSet
+                .Where(list => list.OwnerId == userId || list.Collaborators.Any(c => c.UserId == userId))
+                .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
+                .Take(paginationParameters.PageSize)
+                .ToListAsync();
+        }
     }
 }

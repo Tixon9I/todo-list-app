@@ -64,7 +64,20 @@
                 bool isCompleted = task.Status == TodoTaskStatus.Completed;
                 bool isCancelled = task.Status == TodoTaskStatus.Cancelled;
 
-                string borderClass = isOverdue ? "border-danger" : (isCompleted ? "border-success" : "border-primary");
+                string borderClass;
+                if (isOverdue)
+                {
+                    borderClass = "border-danger";
+                }
+                else if (isCompleted)
+                {
+                    borderClass = "border-success";
+                }
+                else
+                {
+                    borderClass = "border-primary";
+                }
+
                 string opacityClass = (isCompleted || isCancelled) ? "opacity-75 bg-light" : "bg-white";
 
                 <div class="card shadow-sm border-0 rounded-3 border-start border-4 @borderClass @opacityClass transition-hover">

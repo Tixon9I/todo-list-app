@@ -52,12 +52,17 @@ public class AuthRepository : IAuthRepository
     }
 
     /// <inheritdoc/>
-    public async Task AddRefreshTokenAsync(RefreshTokenEntity refreshToken)
+    public Task AddRefreshTokenAsync(RefreshTokenEntity refreshToken)
     {
         ArgumentNullException.ThrowIfNull(refreshToken);
 
-        await this.dbContext.RefreshTokens.AddAsync(refreshToken);
-        await this.dbContext.SaveChangesAsync();
+        return AddInternalAsync(refreshToken);
+
+        async Task AddInternalAsync(RefreshTokenEntity token)
+        {
+            await this.dbContext.RefreshTokens.AddAsync(token);
+            await this.dbContext.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc/>
@@ -68,29 +73,34 @@ public class AuthRepository : IAuthRepository
     }
 
     /// <inheritdoc/>
-    public async Task UpdateRefreshTokenAsync(RefreshTokenEntity refreshToken)
+    public Task UpdateRefreshTokenAsync(RefreshTokenEntity refreshToken)
     {
         ArgumentNullException.ThrowIfNull(refreshToken);
 
-        this.dbContext.RefreshTokens.Update(refreshToken);
-        await this.dbContext.SaveChangesAsync();
+        return UpdateInternalAsync(refreshToken);
+
+        async Task UpdateInternalAsync(RefreshTokenEntity token)
+        {
+            this.dbContext.RefreshTokens.Update(token);
+            await this.dbContext.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc/>
-    public async Task<string> GeneratePasswordResetTokenAsync(IdentityUser user)
+    public Task<string> GeneratePasswordResetTokenAsync(IdentityUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        return await this.userManager.GeneratePasswordResetTokenAsync(user);
+        return this.userManager.GeneratePasswordResetTokenAsync(user);
     }
 
     /// <inheritdoc/>
-    public async Task<IdentityResult> ResetPasswordAsync(IdentityUser user, string token, string newPassword)
+    public Task<IdentityResult> ResetPasswordAsync(IdentityUser user, string token, string newPassword)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(newPassword);
 
-        return await this.userManager.ResetPasswordAsync(user, token, newPassword);
+        return this.userManager.ResetPasswordAsync(user, token, newPassword);
     }
 }

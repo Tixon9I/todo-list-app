@@ -34,26 +34,31 @@ public partial class SearchController : Controller
     /// <param name="parameters">The search and pagination parameters.</param>
     /// <returns>The search results view.</returns>
     [HttpGet]
-    public async Task<IActionResult> Index([FromQuery] TaskSearchParameters parameters) // Додали [FromQuery] для надійності
+    public Task<IActionResult> Index([FromQuery] TaskSearchParameters parameters) // Додали [FromQuery] для надійності
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        var allTags = await this.taskService.GetAllTagsAsync();
-        this.ViewBag.TagsList = new SelectList(allTags.OrderBy(t => t.Name), "Name", "Name", parameters.TagName);
+        return IndexInternalAsync();
 
-        this.ViewBag.SearchParameters = parameters;
-        this.ViewBag.CurrentPage = parameters.PageNumber;
-        this.ViewBag.PageSize = parameters.PageSize;
-
-        if (!this.ModelState.IsValid)
+        async Task<IActionResult> IndexInternalAsync()
         {
-            return this.View(new List<TodoTaskWebApiModel>());
+            var allTags = await this.taskService.GetAllTagsAsync();
+            this.ViewBag.TagsList = new SelectList(allTags.OrderBy(t => t.Name), "Name", "Name", parameters.TagName);
+
+            this.ViewBag.SearchParameters = parameters;
+            this.ViewBag.CurrentPage = parameters.PageNumber;
+            this.ViewBag.PageSize = parameters.PageSize;
+
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(new List<TodoTaskWebApiModel>());
+            }
+
+            this.LogSearchingTasks(parameters.Title, parameters.TagName);
+            var tasks = await this.taskService.SearchTasksAsync(parameters);
+
+            return this.View(tasks);
         }
-
-        this.LogSearchingTasks(parameters.Title, parameters.TagName);
-        var tasks = await this.taskService.SearchTasksAsync(parameters);
-
-        return this.View(tasks);
     }
 
     [LoggerMessage(EventId = 401, Level = LogLevel.Information, Message = "Searching tasks. Title: {Title}, Tag: {TagName}")]

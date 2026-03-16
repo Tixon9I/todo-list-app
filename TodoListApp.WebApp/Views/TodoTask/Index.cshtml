@@ -9,6 +9,8 @@
     var currentUserEmail = User.Identity?.Name;
     var collaboratorDtos = collaborators.ToList();
     bool isOwner = collaboratorDtos.Any(c => c.Role == "Owner" && c.UserId == currentUserEmail);
+
+    bool canEditList = ViewBag.CanEditList as bool? ?? false;
 }
 
 <div class="container mt-5">
@@ -22,14 +24,14 @@
 
                 <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#shareModal">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">
-                      <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
+                        <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
                     </svg>
                     Share
                 </button>
             </div>
         </div>
 
-        @if (ViewBag.CanEditList == true)
+        @if (canEditList)
         {
             <a asp-action="Create" asp-route-todoListId="@todoListId" class="btn btn-primary fw-semibold px-4 py-2">
                 + Add Task
@@ -42,7 +44,7 @@
         <div class="card shadow-sm border-0 rounded-3 text-center py-5 mt-4">
             <div class="card-body">
                 <h5 class="text-muted fw-normal mb-3">There are no tasks in this list yet.</h5>
-                @if (ViewBag.CanEditList == true)
+                @if (canEditList)
                 {
                     <a asp-action="Create" asp-route-todoListId="@todoListId" class="btn btn-outline-primary">Create your first task</a>
                 }
@@ -58,7 +60,20 @@
                 bool isCompleted = task.Status == TodoTaskStatus.Completed;
                 bool isCancelled = task.Status == TodoTaskStatus.Cancelled;
 
-                string borderClass = isOverdue ? "border-danger" : (isCompleted ? "border-success" : "border-primary");
+                string borderClass;
+                if (isOverdue)
+                {
+                    borderClass = "border-danger";
+                }
+                else if (isCompleted)
+                {
+                    borderClass = "border-success";
+                }
+                else
+                {
+                    borderClass = "border-primary";
+                }
+
                 string opacityClass = (isCompleted || isCancelled) ? "opacity-75 bg-light" : "bg-white";
 
                 <div class="card shadow-sm border-0 rounded-3 border-start border-4 @borderClass @opacityClass transition-hover">

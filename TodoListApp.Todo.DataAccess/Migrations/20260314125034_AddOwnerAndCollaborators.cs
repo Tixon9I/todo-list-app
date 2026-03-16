@@ -8,12 +8,14 @@ namespace TodoListApp.Todo.DataAccess.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            ArgumentNullException.ThrowIfNull(migrationBuilder);
+
             migrationBuilder.AddColumn<string>(
                 name: "OwnerId",
                 table: "TodoLists",
                 type: "nvarchar(max)",
                 nullable: false,
-                defaultValue: "");
+                defaultValue: string.Empty);
 
             migrationBuilder.CreateTable(
                 name: "TodoListCollaborators",
@@ -23,7 +25,7 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     TodoListId = table.Column<int>(type: "int", nullable: false),
                     UserId = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Role = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Role = table.Column<string>(type: "nvarchar(max)", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -44,6 +46,8 @@ namespace TodoListApp.Todo.DataAccess.Migrations
 
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            ArgumentNullException.ThrowIfNull(migrationBuilder);
+
             migrationBuilder.DropTable(
                 name: "TodoListCollaborators");
 

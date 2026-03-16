@@ -55,23 +55,28 @@ public partial class TodoTaskController : ControllerBase
     /// <param name="pagination">Pagination parameters.</param>
     /// <returns>A paginated collection of tasks.</returns>
     [HttpGet("list/{todoListId}")]
-    public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAllByListId(
+    public Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAllByListId(
         int todoListId,
         [FromQuery] PaginationParameters pagination)
     {
         ArgumentNullException.ThrowIfNull(pagination);
 
-        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
-        pagination.PageNumber = validPageNumber;
-        pagination.PageSize = validPageSize;
+        return GetAllByListIdInternalAsync();
 
-        this.LogGettingTasksForList(todoListId, validPageNumber, validPageSize);
+        async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAllByListIdInternalAsync()
+        {
+            var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
+            pagination.PageNumber = validPageNumber;
+            pagination.PageSize = validPageSize;
 
-        var currentUserId = this.GetCurrentUserId();
+            this.LogGettingTasksForList(todoListId, validPageNumber, validPageSize);
 
-        var todoTasks = await this.taskService.GetAllByListIdAsync(todoListId, pagination, currentUserId);
+            var currentUserId = this.GetCurrentUserId();
 
-        return this.Ok(todoTasks);
+            var todoTasks = await this.taskService.GetAllByListIdAsync(todoListId, pagination, currentUserId);
+
+            return this.Ok(todoTasks);
+        }
     }
 
     /// <summary>
@@ -150,29 +155,34 @@ public partial class TodoTaskController : ControllerBase
     /// <param name="sortBy">Optional sort option.</param>
     /// <returns>A paginated collection of assigned tasks.</returns>
     [HttpGet("assigned")]
-    public async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAssignedTasksAsync(
+    public Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAssignedTasksAsync(
         [FromQuery] PaginationParameters pagination,
         [FromQuery] TodoTaskStatus? statusFilter = null,
         [FromQuery] TaskSortOption? sortBy = null)
     {
         ArgumentNullException.ThrowIfNull(pagination);
 
-        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
-        pagination.PageNumber = validPageNumber;
-        pagination.PageSize = validPageSize;
+        return GetAssignedTasksInternalAsync();
 
-        this.LogGettingAssignedTasks(validPageNumber, validPageSize);
-
-        var currentUserId = this.GetCurrentUserId();
-
-        Todo.DataAccess.Enums.TaskStatus? dbStatus = null;
-        if (statusFilter.HasValue)
+        async Task<ActionResult<IEnumerable<TodoTaskModel>>> GetAssignedTasksInternalAsync()
         {
-            dbStatus = (Todo.DataAccess.Enums.TaskStatus)statusFilter.Value;
-        }
+            var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
+            pagination.PageNumber = validPageNumber;
+            pagination.PageSize = validPageSize;
 
-        var tasks = await this.taskService.GetAssignedTasksAsync(currentUserId, pagination, dbStatus, sortBy);
-        return this.Ok(tasks);
+            this.LogGettingAssignedTasks(validPageNumber, validPageSize);
+
+            var currentUserId = this.GetCurrentUserId();
+
+            Todo.DataAccess.Enums.TaskStatus? dbStatus = null;
+            if (statusFilter.HasValue)
+            {
+                dbStatus = (Todo.DataAccess.Enums.TaskStatus)statusFilter.Value;
+            }
+
+            var tasks = await this.taskService.GetAssignedTasksAsync(currentUserId, pagination, dbStatus, sortBy);
+            return this.Ok(tasks);
+        }
     }
 
     /// <summary>
@@ -181,22 +191,27 @@ public partial class TodoTaskController : ControllerBase
     /// <param name="filter">Search and pagination parameters.</param>
     /// <returns>A paginated collection of matching tasks.</returns>
     [HttpGet("search")]
-    public async Task<ActionResult<IEnumerable<TodoTaskModel>>> SearchTasks(
+    public Task<ActionResult<IEnumerable<TodoTaskModel>>> SearchTasks(
         [FromQuery] TaskSearchParameters filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
 
-        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(filter.PageNumber, filter.PageSize);
-        filter.PageNumber = validPageNumber;
-        filter.PageSize = validPageSize;
+        return SearchTasksInternalAsync();
 
-        this.LogSearchingTasks(filter.Title, filter.CreationDate, filter.DueDate, validPageNumber, validPageSize);
+        async Task<ActionResult<IEnumerable<TodoTaskModel>>> SearchTasksInternalAsync()
+        {
+            var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(filter.PageNumber, filter.PageSize);
+            filter.PageNumber = validPageNumber;
+            filter.PageSize = validPageSize;
 
-        var currentUserId = this.GetCurrentUserId();
+            this.LogSearchingTasks(filter.Title, filter.CreationDate, filter.DueDate, validPageNumber, validPageSize);
 
-        var tasks = await this.taskService.SearchTasksAsync(currentUserId, filter);
+            var currentUserId = this.GetCurrentUserId();
 
-        return this.Ok(tasks);
+            var tasks = await this.taskService.SearchTasksAsync(currentUserId, filter);
+
+            return this.Ok(tasks);
+        }
     }
 
     /// <summary>

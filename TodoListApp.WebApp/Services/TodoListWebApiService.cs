@@ -35,17 +35,22 @@ public class TodoListWebApiService : ITodoListWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TodoListWebApiModel>> GetTodoListsAsync(PaginationParameters parameters)
+    public Task<IEnumerable<TodoListWebApiModel>> GetTodoListsAsync(PaginationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        using var response = await this.httpClient.GetAsync(new Uri($"api/todolist?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}", UriKind.Relative));
-        response.EnsureSuccessStatusCode();
+        return GetTodoListsInternalAsync();
 
-        var content = await response.Content.ReadAsStringAsync();
-        var result = JsonSerializer.Deserialize<IEnumerable<TodoListWebApiModel>>(content, this.jsonOptions);
+        async Task<IEnumerable<TodoListWebApiModel>> GetTodoListsInternalAsync()
+        {
+            using var response = await this.httpClient.GetAsync(new Uri($"api/todolist?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}", UriKind.Relative));
+            response.EnsureSuccessStatusCode();
 
-        return result ?? new List<TodoListWebApiModel>();
+            var content = await response.Content.ReadAsStringAsync();
+            var result = JsonSerializer.Deserialize<IEnumerable<TodoListWebApiModel>>(content, this.jsonOptions);
+
+            return result ?? new List<TodoListWebApiModel>();
+        }
     }
 
     /// <inheritdoc/>

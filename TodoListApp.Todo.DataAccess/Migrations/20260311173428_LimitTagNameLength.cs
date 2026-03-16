@@ -8,6 +8,8 @@ namespace TodoListApp.Todo.DataAccess.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            ArgumentNullException.ThrowIfNull(migrationBuilder);
+
             migrationBuilder.AlterColumn<string>(
                 name: "Name",
                 table: "Tags",
@@ -20,6 +22,8 @@ namespace TodoListApp.Todo.DataAccess.Migrations
 
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            ArgumentNullException.ThrowIfNull(migrationBuilder);
+
             migrationBuilder.AlterColumn<string>(
                 name: "Name",
                 table: "Tags",

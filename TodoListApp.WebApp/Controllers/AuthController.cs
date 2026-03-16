@@ -45,27 +45,32 @@ public partial class AuthController : Controller
     /// <param name="model">The registration data.</param>
     /// <returns>A redirect to the main page on success, or the register view on failure.</returns>
     [HttpPost]
-    public async Task<IActionResult> Register(RegisterModel model)
+    public Task<IActionResult> Register(RegisterModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        if (!this.ModelState.IsValid)
+        return RegisterInternalAsync();
+
+        async Task<IActionResult> RegisterInternalAsync()
         {
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(model);
+            }
+
+            this.LogUserRegistration(model.Email);
+
+            var result = await this.authService.RegisterAsync(model);
+
+            if (result.Success)
+            {
+                await this.SignInUserAsync(model.Email, result);
+                return this.RedirectToAction("Index", "TodoList");
+            }
+
+            this.ModelState.AddModelError(string.Empty, "Registration failed. Email might already be taken.");
             return this.View(model);
         }
-
-        this.LogUserRegistration(model.Email);
-
-        var result = await this.authService.RegisterAsync(model);
-
-        if (result.Success)
-        {
-            await this.SignInUserAsync(model.Email, result);
-            return this.RedirectToAction("Index", "TodoList");
-        }
-
-        this.ModelState.AddModelError(string.Empty, "Registration failed. Email might already be taken.");
-        return this.View(model);
     }
 
     /// <summary>
@@ -92,33 +97,38 @@ public partial class AuthController : Controller
     /// <param name="returnUrl">Optional return URL after login.</param>
     /// <returns>A redirect to the return URL or main page on success, or the login view on failure.</returns>
     [HttpPost]
-    public async Task<IActionResult> Login(LoginModel model, Uri? returnUrl = null)
+    public Task<IActionResult> Login(LoginModel model, Uri? returnUrl = null)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        if (!this.ModelState.IsValid)
+        return LoginInternalAsync();
+
+        async Task<IActionResult> LoginInternalAsync()
         {
-            return this.View(model);
-        }
-
-        this.LogUserLogin(model.Email);
-
-        var result = await this.authService.LoginAsync(model);
-
-        if (result.Success)
-        {
-            await this.SignInUserAsync(model.Email, result);
-
-            if (returnUrl != null && this.Url.IsLocalUrl(returnUrl.ToString()))
+            if (!this.ModelState.IsValid)
             {
-                return this.Redirect(returnUrl.ToString());
+                return this.View(model);
             }
 
-            return this.RedirectToAction("Index", "TodoList");
-        }
+            this.LogUserLogin(model.Email);
 
-        this.ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-        return this.View(model);
+            var result = await this.authService.LoginAsync(model);
+
+            if (result.Success)
+            {
+                await this.SignInUserAsync(model.Email, result);
+
+                if (returnUrl != null && this.Url.IsLocalUrl(returnUrl.ToString()))
+                {
+                    return this.Redirect(returnUrl.ToString());
+                }
+
+                return this.RedirectToAction("Index", "TodoList");
+            }
+
+            this.ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+            return this.View(model);
+        }
     }
 
     /// <summary>
@@ -155,21 +165,26 @@ public partial class AuthController : Controller
     /// <returns>The forgot password confirmation view.</returns>
     [HttpPost]
     [AllowAnonymous]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    public Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        if (!this.ModelState.IsValid)
+        return ForgotPasswordInternalAsync();
+
+        async Task<IActionResult> ForgotPasswordInternalAsync()
         {
-            return this.View(model);
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(model);
+            }
+
+            this.LogForgotPassword(model.Email);
+
+            await this.authService.ForgotPasswordAsync(model);
+
+            this.ViewBag.Message = "If your email is registered in our system, you will receive a password recovery link shortly.";
+            return this.View("ForgotPasswordConfirmation");
         }
-
-        this.LogForgotPassword(model.Email);
-
-        await this.authService.ForgotPasswordAsync(model);
-
-        this.ViewBag.Message = "If your email is registered in our system, you will receive a password recovery link shortly.";
-        return this.View("ForgotPasswordConfirmation");
     }
 
     /// <summary>
@@ -201,27 +216,32 @@ public partial class AuthController : Controller
     /// <returns>A redirect to login on success, or the reset password view on failure.</returns>
     [HttpPost]
     [AllowAnonymous]
-    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    public Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        if (!this.ModelState.IsValid)
-        {
-            return this.View(model);
-        }
+        return ResetPasswordInternalAsync();
 
-        this.LogResetPassword(model.Email);
+        async Task<IActionResult> ResetPasswordInternalAsync()
+        {
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(model);
+            }
 
-        try
-        {
-            await this.authService.ResetPasswordAsync(model);
-            this.TempData["SuccessMessage"] = "Your password has been reset successfully! You can now log in.";
-            return this.RedirectToAction("Login");
-        }
-        catch (HttpRequestException)
-        {
-            this.ModelState.AddModelError(string.Empty, "Error resetting password. The link might be expired or invalid.");
-            return this.View(model);
+            this.LogResetPassword(model.Email);
+
+            try
+            {
+                await this.authService.ResetPasswordAsync(model);
+                this.TempData["SuccessMessage"] = "Your password has been reset successfully! You can now log in.";
+                return this.RedirectToAction("Login");
+            }
+            catch (HttpRequestException)
+            {
+                this.ModelState.AddModelError(string.Empty, "Error resetting password. The link might be expired or invalid.");
+                return this.View(model);
+            }
         }
     }
 

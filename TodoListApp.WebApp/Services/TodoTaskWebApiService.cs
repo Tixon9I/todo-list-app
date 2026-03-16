@@ -29,19 +29,24 @@ public class TodoTaskWebApiService : ITodoTaskWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TodoTaskWebApiModel>> GetTasksByTodoListIdAsync(int todoListId, PaginationParameters parameters)
+    public Task<IEnumerable<TodoTaskWebApiModel>> GetTasksByTodoListIdAsync(int todoListId, PaginationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        var url = $"api/todotask/list/{todoListId}?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}";
+        return GetTasksByTodoListIdInternalAsync();
 
-        using var response = await this.httpClient.GetAsync(new Uri(url, UriKind.Relative));
-        response.EnsureSuccessStatusCode();
+        async Task<IEnumerable<TodoTaskWebApiModel>> GetTasksByTodoListIdInternalAsync()
+        {
+            var url = $"api/todotask/list/{todoListId}?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}";
 
-        var content = await response.Content.ReadAsStringAsync();
-        var result = JsonSerializer.Deserialize<IEnumerable<TodoTaskWebApiModel>>(content, this.jsonOptions);
+            using var response = await this.httpClient.GetAsync(new Uri(url, UriKind.Relative));
+            response.EnsureSuccessStatusCode();
 
-        return result ?? new List<TodoTaskWebApiModel>();
+            var content = await response.Content.ReadAsStringAsync();
+            var result = JsonSerializer.Deserialize<IEnumerable<TodoTaskWebApiModel>>(content, this.jsonOptions);
+
+            return result ?? new List<TodoTaskWebApiModel>();
+        }
     }
 
     /// <inheritdoc/>
@@ -69,19 +74,24 @@ public class TodoTaskWebApiService : ITodoTaskWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task UpdateTaskAsync(int id, TodoTask task)
+    public Task UpdateTaskAsync(int id, TodoTask task)
     {
         ArgumentNullException.ThrowIfNull(task);
 
-        var json = JsonSerializer.Serialize(task);
+        return UpdateTaskInternalAsync();
 
-        using var stringContent = new StringContent(json, Encoding.UTF8, ApplicationJsonMediaType);
+        async Task UpdateTaskInternalAsync()
+        {
+            var json = JsonSerializer.Serialize(task);
 
-        using var response = await this.httpClient.PutAsync(new Uri($"api/todotask/{id}", UriKind.Relative), stringContent);
-        response.EnsureSuccessStatusCode();
+            using var stringContent = new StringContent(json, Encoding.UTF8, ApplicationJsonMediaType);
 
-        using var statusResponse = await this.httpClient.PatchAsync(new Uri($"api/todotask/{id}/status?newStatus={task.Status}", UriKind.Relative), null);
-        statusResponse.EnsureSuccessStatusCode();
+            using var response = await this.httpClient.PutAsync(new Uri($"api/todotask/{id}", UriKind.Relative), stringContent);
+            response.EnsureSuccessStatusCode();
+
+            using var statusResponse = await this.httpClient.PatchAsync(new Uri($"api/todotask/{id}/status?newStatus={task.Status}", UriKind.Relative), null);
+            statusResponse.EnsureSuccessStatusCode();
+        }
     }
 
     /// <inheritdoc/>
@@ -92,29 +102,34 @@ public class TodoTaskWebApiService : ITodoTaskWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TodoTaskWebApiModel>> GetAssignedTasksAsync(PaginationParameters parameters, TodoTaskStatus? statusFilter = null, TaskSortOption? sortBy = null)
+    public Task<IEnumerable<TodoTaskWebApiModel>> GetAssignedTasksAsync(PaginationParameters parameters, TodoTaskStatus? statusFilter = null, TaskSortOption? sortBy = null)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        var url = $"api/todotask/assigned?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}";
+        return GetAssignedTasksInternalAsync();
 
-        if (statusFilter.HasValue)
+        async Task<IEnumerable<TodoTaskWebApiModel>> GetAssignedTasksInternalAsync()
         {
-            url += $"&statusFilter={statusFilter.Value}";
+            var url = $"api/todotask/assigned?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}";
+
+            if (statusFilter.HasValue)
+            {
+                url += $"&statusFilter={statusFilter.Value}";
+            }
+
+            if (sortBy.HasValue)
+            {
+                url += $"&sortBy={sortBy.Value}";
+            }
+
+            using var response = await this.httpClient.GetAsync(new Uri(url, UriKind.Relative));
+            response.EnsureSuccessStatusCode();
+
+            var content = await response.Content.ReadAsStringAsync();
+            var result = JsonSerializer.Deserialize<IEnumerable<TodoTaskWebApiModel>>(content, this.jsonOptions);
+
+            return result ?? new List<TodoTaskWebApiModel>();
         }
-
-        if (sortBy.HasValue)
-        {
-            url += $"&sortBy={sortBy.Value}";
-        }
-
-        using var response = await this.httpClient.GetAsync(new Uri(url, UriKind.Relative));
-        response.EnsureSuccessStatusCode();
-
-        var content = await response.Content.ReadAsStringAsync();
-        var result = JsonSerializer.Deserialize<IEnumerable<TodoTaskWebApiModel>>(content, this.jsonOptions);
-
-        return result ?? new List<TodoTaskWebApiModel>();
     }
 
     /// <inheritdoc/>
@@ -144,31 +159,43 @@ public class TodoTaskWebApiService : ITodoTaskWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task AddCommentToTaskAsync(int taskId, Comment commentDto)
+    public Task AddCommentToTaskAsync(int taskId, Comment commentDto)
     {
         ArgumentNullException.ThrowIfNull(commentDto);
-        var json = JsonSerializer.Serialize(commentDto);
-        using var stringContent = new StringContent(json, Encoding.UTF8, ApplicationJsonMediaType);
 
-        using var response = await this.httpClient.PostAsync(
-            new Uri($"api/todotask/{taskId}/comments", UriKind.Relative),
-            stringContent);
+        return AddCommentToTaskInternalAsync();
 
-        response.EnsureSuccessStatusCode();
+        async Task AddCommentToTaskInternalAsync()
+        {
+            var json = JsonSerializer.Serialize(commentDto);
+            using var stringContent = new StringContent(json, Encoding.UTF8, ApplicationJsonMediaType);
+
+            using var response = await this.httpClient.PostAsync(
+                new Uri($"api/todotask/{taskId}/comments", UriKind.Relative),
+                stringContent);
+
+            response.EnsureSuccessStatusCode();
+        }
     }
 
     /// <inheritdoc/>
-    public async Task UpdateCommentAsync(int taskId, int commentId, Comment commentDto)
+    public Task UpdateCommentAsync(int taskId, int commentId, Comment commentDto)
     {
         ArgumentNullException.ThrowIfNull(commentDto);
-        var json = JsonSerializer.Serialize(commentDto);
-        using var stringContent = new StringContent(json, Encoding.UTF8, ApplicationJsonMediaType);
 
-        using var response = await this.httpClient.PutAsync(
-            new Uri($"api/todotask/{taskId}/comments/{commentId}", UriKind.Relative),
-            stringContent);
+        return UpdateCommentInternalAsync();
 
-        response.EnsureSuccessStatusCode();
+        async Task UpdateCommentInternalAsync()
+        {
+            var json = JsonSerializer.Serialize(commentDto);
+            using var stringContent = new StringContent(json, Encoding.UTF8, ApplicationJsonMediaType);
+
+            using var response = await this.httpClient.PutAsync(
+                new Uri($"api/todotask/{taskId}/comments/{commentId}", UriKind.Relative),
+                stringContent);
+
+            response.EnsureSuccessStatusCode();
+        }
     }
 
     /// <inheritdoc/>
@@ -181,39 +208,44 @@ public class TodoTaskWebApiService : ITodoTaskWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TodoTaskWebApiModel>> SearchTasksAsync(TaskSearchParameters parameters)
+    public Task<IEnumerable<TodoTaskWebApiModel>> SearchTasksAsync(TaskSearchParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        var url = $"api/todotask/search?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}";
+        return SearchTasksInternalAsync();
 
-        if (!string.IsNullOrWhiteSpace(parameters.Title))
+        async Task<IEnumerable<TodoTaskWebApiModel>> SearchTasksInternalAsync()
         {
-            url += $"&title={Uri.EscapeDataString(parameters.Title)}";
+            var url = $"api/todotask/search?pageNumber={parameters.PageNumber}&pageSize={parameters.PageSize}";
+
+            if (!string.IsNullOrWhiteSpace(parameters.Title))
+            {
+                url += $"&title={Uri.EscapeDataString(parameters.Title)}";
+            }
+
+            if (parameters.CreationDate.HasValue)
+            {
+                url += $"&creationDate={parameters.CreationDate.Value:yyyy-MM-dd}";
+            }
+
+            if (parameters.DueDate.HasValue)
+            {
+                url += $"&dueDate={parameters.DueDate.Value:yyyy-MM-dd}";
+            }
+
+            if (!string.IsNullOrWhiteSpace(parameters.TagName))
+            {
+                url += $"&tagName={Uri.EscapeDataString(parameters.TagName)}";
+            }
+
+            using var response = await this.httpClient.GetAsync(new Uri(url, UriKind.Relative));
+            response.EnsureSuccessStatusCode();
+
+            var content = await response.Content.ReadAsStringAsync();
+            var result = JsonSerializer.Deserialize<IEnumerable<TodoTaskWebApiModel>>(content, this.jsonOptions);
+
+            return result ?? new List<TodoTaskWebApiModel>();
         }
-
-        if (parameters.CreationDate.HasValue)
-        {
-            url += $"&creationDate={parameters.CreationDate.Value:yyyy-MM-dd}";
-        }
-
-        if (parameters.DueDate.HasValue)
-        {
-            url += $"&dueDate={parameters.DueDate.Value:yyyy-MM-dd}";
-        }
-
-        if (!string.IsNullOrWhiteSpace(parameters.TagName))
-        {
-            url += $"&tagName={Uri.EscapeDataString(parameters.TagName)}";
-        }
-
-        using var response = await this.httpClient.GetAsync(new Uri(url, UriKind.Relative));
-        response.EnsureSuccessStatusCode();
-
-        var content = await response.Content.ReadAsStringAsync();
-        var result = JsonSerializer.Deserialize<IEnumerable<TodoTaskWebApiModel>>(content, this.jsonOptions);
-
-        return result ?? new List<TodoTaskWebApiModel>();
     }
 
     /// <inheritdoc/>

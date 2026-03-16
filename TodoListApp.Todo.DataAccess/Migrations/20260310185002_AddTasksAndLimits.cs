@@ -9,6 +9,8 @@ namespace TodoListApp.Todo.DataAccess.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            ArgumentNullException.ThrowIfNull(migrationBuilder);
+
             migrationBuilder.AlterColumn<string>(
                 name: "Title",
                 table: "TodoLists",
@@ -39,7 +41,7 @@ namespace TodoListApp.Todo.DataAccess.Migrations
                     DueDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
                     AssignedToUserId = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    TodoListId = table.Column<int>(type: "int", nullable: false)
+                    TodoListId = table.Column<int>(type: "int", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -60,6 +62,8 @@ namespace TodoListApp.Todo.DataAccess.Migrations
 
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            ArgumentNullException.ThrowIfNull(migrationBuilder);
+
             migrationBuilder.DropTable(
                 name: "Tasks");
 

@@ -33,24 +33,30 @@ public partial class TodoListController : Controller
     /// <param name="parameters">Pagination parameters.</param>
     /// <returns>The index view with to-do lists.</returns>
     [HttpGet]
-    public async Task<IActionResult> Index([FromQuery] PaginationParameters parameters)
+    public Task<IActionResult> Index([FromQuery] PaginationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        if (!this.ModelState.IsValid)
+
+        return IndexInternalAsync();
+
+        async Task<IActionResult> IndexInternalAsync()
         {
-            return this.View(new List<TodoListWebApiModel>());
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(new List<TodoListWebApiModel>());
+            }
+
+            parameters.PageSize = 9;
+
+            this.LogGettingTodoLists(parameters.PageNumber, parameters.PageSize);
+
+            var todoLists = await this.todoListService.GetTodoListsAsync(parameters);
+
+            this.ViewBag.CurrentPage = parameters.PageNumber;
+            this.ViewBag.PageSize = parameters.PageSize;
+
+            return this.View(todoLists);
         }
-
-        parameters.PageSize = 9;
-
-        this.LogGettingTodoLists(parameters.PageNumber, parameters.PageSize);
-
-        var todoLists = await this.todoListService.GetTodoListsAsync(parameters);
-
-        this.ViewBag.CurrentPage = parameters.PageNumber;
-        this.ViewBag.PageSize = parameters.PageSize;
-
-        return this.View(todoLists);
     }
 
     /// <summary>
@@ -69,20 +75,25 @@ public partial class TodoListController : Controller
     /// <param name="todoList">The to-do list data.</param>
     /// <returns>A redirect to the index on success, or the form view on validation failure.</returns>
     [HttpPost]
-    public async Task<IActionResult> Create(TodoList todoList)
+    public Task<IActionResult> Create(TodoList todoList)
     {
         ArgumentNullException.ThrowIfNull(todoList);
 
-        if (!this.ModelState.IsValid)
+        return CreateInternalAsync();
+
+        async Task<IActionResult> CreateInternalAsync()
         {
-            return this.View(todoList);
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(todoList);
+            }
+
+            this.LogCreatingTodoList();
+
+            await this.todoListService.CreateTodoListAsync(todoList);
+
+            return this.RedirectToAction(nameof(this.Index));
         }
-
-        this.LogCreatingTodoList();
-
-        await this.todoListService.CreateTodoListAsync(todoList);
-
-        return this.RedirectToAction(nameof(this.Index));
     }
 
     /// <summary>
@@ -117,19 +128,24 @@ public partial class TodoListController : Controller
     /// <param name="todoList">The updated to-do list data.</param>
     /// <returns>A redirect to the index on success, or the form view on validation failure.</returns>
     [HttpPost]
-    public async Task<IActionResult> Edit(int id, TodoList todoList)
+    public Task<IActionResult> Edit(int id, TodoList todoList)
     {
         ArgumentNullException.ThrowIfNull(todoList);
 
-        if (!this.ModelState.IsValid)
+        return EditInternalAsync();
+
+        async Task<IActionResult> EditInternalAsync()
         {
-            return this.View(todoList);
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(todoList);
+            }
+
+            this.LogUpdatingTodoList(id);
+
+            await this.todoListService.UpdateTodoListAsync(id, todoList);
+            return this.RedirectToAction(nameof(this.Index));
         }
-
-        this.LogUpdatingTodoList(id);
-
-        await this.todoListService.UpdateTodoListAsync(id, todoList);
-        return this.RedirectToAction(nameof(this.Index));
     }
 
     /// <summary>

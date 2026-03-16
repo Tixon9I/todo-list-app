@@ -44,42 +44,52 @@ public class TodoListDatabaseService : ITodoListDatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<TodoListModel>> GetAllAsync(string userId, PaginationParameters parameters)
+    public Task<IEnumerable<TodoListModel>> GetAllAsync(string userId, PaginationParameters parameters)
     {
         if (string.IsNullOrEmpty(userId))
         {
             throw new ArgumentException("User ID cannot be null or empty.", nameof(userId));
         }
 
-        var todoLists = await this.todoListRepository.GetAllByUserIdAsync(userId, parameters);
-        var models = this.mapper.Map<List<TodoListModel>>(todoLists);
-        var entitiesList = todoLists.ToList();
+        return GetAllInternalAsync();
 
-        for (int i = 0; i < models.Count; i++)
+        async Task<IEnumerable<TodoListModel>> GetAllInternalAsync()
         {
-            models[i].CanEdit = HasEditPermissions(entitiesList[i], userId);
-        }
+            var todoLists = await this.todoListRepository.GetAllByUserIdAsync(userId, parameters);
+            var models = this.mapper.Map<List<TodoListModel>>(todoLists);
+            var entitiesList = todoLists.ToList();
 
-        return models;
+            for (int i = 0; i < models.Count; i++)
+            {
+                models[i].CanEdit = HasEditPermissions(entitiesList[i], userId);
+            }
+
+            return models;
+        }
     }
 
     /// <inheritdoc/>
-    public async Task<TodoListModel> AddAsync(TodoList todoList, string ownerId)
+    public Task<TodoListModel> AddAsync(TodoList todoList, string ownerId)
     {
         ArgumentNullException.ThrowIfNull(todoList);
         ArgumentNullException.ThrowIfNull(ownerId);
 
-        var entity = this.mapper.Map<TodoListEntity>(todoList);
-        entity.CreatedAt = DateTime.UtcNow;
-        entity.OwnerId = ownerId;
+        return AddInternalAsync();
 
-        await this.todoListRepository.AddAsync(entity);
-        await this.todoListRepository.SaveChangesAsync();
+        async Task<TodoListModel> AddInternalAsync()
+        {
+            var entity = this.mapper.Map<TodoListEntity>(todoList);
+            entity.CreatedAt = DateTime.UtcNow;
+            entity.OwnerId = ownerId;
 
-        var model = this.mapper.Map<TodoListModel>(entity);
-        model.CanEdit = true;
+            await this.todoListRepository.AddAsync(entity);
+            await this.todoListRepository.SaveChangesAsync();
 
-        return model;
+            var model = this.mapper.Map<TodoListModel>(entity);
+            model.CanEdit = true;
+
+            return model;
+        }
     }
 
     /// <inheritdoc/>
@@ -99,23 +109,28 @@ public class TodoListDatabaseService : ITodoListDatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task UpdateAsync(int id, TodoList todoList, string currentUserId)
+    public Task UpdateAsync(int id, TodoList todoList, string currentUserId)
     {
         ArgumentNullException.ThrowIfNull(todoList);
 
-        var entity = await this.todoListRepository.GetByIdAsync(id);
+        return UpdateInternalAsync();
 
-        if (entity == null)
+        async Task UpdateInternalAsync()
         {
-            throw new KeyNotFoundException($"TodoList with id {id} not found");
+            var entity = await this.todoListRepository.GetByIdAsync(id);
+
+            if (entity == null)
+            {
+                throw new KeyNotFoundException($"TodoList with id {id} not found");
+            }
+
+            ValidateOwnerPermissions(entity, currentUserId);
+
+            this.mapper.Map(todoList, entity);
+
+            this.todoListRepository.Update(entity);
+            await this.todoListRepository.SaveChangesAsync();
         }
-
-        ValidateOwnerPermissions(entity, currentUserId);
-
-        this.mapper.Map(todoList, entity);
-
-        this.todoListRepository.Update(entity);
-        await this.todoListRepository.SaveChangesAsync();
     }
 
     /// <inheritdoc/>
@@ -145,35 +160,40 @@ public class TodoListDatabaseService : ITodoListDatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task AddCollaboratorAsync(int listId, CollaboratorDto collaborator, string currentUserId)
+    public Task AddCollaboratorAsync(int listId, CollaboratorDto collaborator, string currentUserId)
     {
         ArgumentNullException.ThrowIfNull(collaborator);
 
-        var entity = await this.todoListRepository.GetByIdAsync(listId);
-        if (entity == null)
-        {
-            throw new KeyNotFoundException("List not found");
-        }
+        return AddCollaboratorInternalAsync();
 
-        ValidateOwnerPermissions(entity, currentUserId);
-
-        var existingCollab = entity.Collaborators.FirstOrDefault(c => c.UserId == collaborator.UserId);
-        if (existingCollab != null)
+        async Task AddCollaboratorInternalAsync()
         {
-            existingCollab.Role = collaborator.Role;
-        }
-        else
-        {
-            entity.Collaborators.Add(new TodoListCollaboratorEntity
+            var entity = await this.todoListRepository.GetByIdAsync(listId);
+            if (entity == null)
             {
-                TodoListId = listId,
-                UserId = collaborator.UserId,
-                Role = collaborator.Role,
-            });
-        }
+                throw new KeyNotFoundException("List not found");
+            }
 
-        this.todoListRepository.Update(entity);
-        await this.todoListRepository.SaveChangesAsync();
+            ValidateOwnerPermissions(entity, currentUserId);
+
+            var existingCollab = entity.Collaborators.FirstOrDefault(c => c.UserId == collaborator.UserId);
+            if (existingCollab != null)
+            {
+                existingCollab.Role = collaborator.Role;
+            }
+            else
+            {
+                entity.Collaborators.Add(new TodoListCollaboratorEntity
+                {
+                    TodoListId = listId,
+                    UserId = collaborator.UserId,
+                    Role = collaborator.Role,
+                });
+            }
+
+            this.todoListRepository.Update(entity);
+            await this.todoListRepository.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc/>

@@ -33,74 +33,101 @@ public partial class AuthController : ControllerBase
     /// Registers a new user.
     /// </summary>
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResultModel>> Register([FromBody] RegisterModel model)
+    public Task<ActionResult<AuthResultModel>> Register([FromBody] RegisterModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        this.LogUserRegistration(model.Email);
-        var result = await this.authService.RegisterAsync(model);
-        return this.Ok(result);
+        return RegisterInternalAsync();
+
+        async Task<ActionResult<AuthResultModel>> RegisterInternalAsync()
+        {
+            this.LogUserRegistration(model.Email);
+            var result = await this.authService.RegisterAsync(model);
+            return this.Ok(result);
+        }
     }
 
     /// <summary>
     /// Authenticates a user and returns tokens.
     /// </summary>
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResultModel>> Login([FromBody] LoginModel model)
+    public Task<ActionResult<AuthResultModel>> Login([FromBody] LoginModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        this.LogUserLogin(model.Email);
-        var result = await this.authService.LoginAsync(model);
-        return this.Ok(result);
+        return LoginInternalAsync();
+
+        async Task<ActionResult<AuthResultModel>> LoginInternalAsync()
+        {
+            this.LogUserLogin(model.Email);
+            var result = await this.authService.LoginAsync(model);
+            return this.Ok(result);
+        }
     }
 
     /// <summary>
     /// Refreshes an expired JWT token.
     /// </summary>
     [HttpPost("refresh")]
-    public async Task<ActionResult<AuthResultModel>> Refresh([FromBody] TokenRequestModel model)
+    public Task<ActionResult<AuthResultModel>> Refresh([FromBody] TokenRequestModel model)
     {
-        this.LogTokenRefresh();
-        var result = await this.authService.RefreshTokenAsync(model);
-        return this.Ok(result);
+        ArgumentNullException.ThrowIfNull(model);
+
+        return RefreshInternalAsync();
+
+        async Task<ActionResult<AuthResultModel>> RefreshInternalAsync()
+        {
+            this.LogTokenRefresh();
+            var result = await this.authService.RefreshTokenAsync(model);
+            return this.Ok(result);
+        }
     }
 
     /// <summary>
     /// Sends a password reset email if the user exists.
     /// </summary>
     [HttpPost("forgot-password")]
-    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
+    public Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        this.LogForgotPassword(model.Email);
+        return ForgotPasswordInternalAsync();
 
-        var frontendUrl = this.configuration["FrontendSettings:ResetPasswordUrl"];
+        async Task<IActionResult> ForgotPasswordInternalAsync()
+        {
+            this.LogForgotPassword(model.Email);
 
-        await this.authService.ForgotPasswordAsync(model, new Uri(frontendUrl!));
+            var frontendUrl = this.configuration["FrontendSettings:ResetPasswordUrl"];
 
-        return this.Ok(new { message = "If your email exists, a recovery link has been sent." });
+            await this.authService.ForgotPasswordAsync(model, new Uri(frontendUrl!));
+
+            return this.Ok(new { message = "If your email exists, a recovery link has been sent." });
+        }
     }
 
     /// <summary>
     /// Resets the user's password using the provided token.
     /// </summary>
     [HttpPost("reset-password")]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
+    public Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        this.LogResetPassword(model.Email);
+        return ResetPasswordInternalAsync();
 
-        try
+        async Task<IActionResult> ResetPasswordInternalAsync()
         {
-            await this.authService.ResetPasswordAsync(model);
-            return this.Ok(new { message = "Password has been reset successfully." });
-        }
-        catch (ArgumentException ex)
-        {
-            return this.BadRequest(new { message = ex.Message });
+            this.LogResetPassword(model.Email);
+
+            try
+            {
+                await this.authService.ResetPasswordAsync(model);
+                return this.Ok(new { message = "Password has been reset successfully." });
+            }
+            catch (ArgumentException ex)
+            {
+                return this.BadRequest(new { message = ex.Message });
+            }
         }
     }
 

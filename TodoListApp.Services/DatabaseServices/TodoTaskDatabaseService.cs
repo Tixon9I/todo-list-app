@@ -48,51 +48,56 @@ public class TodoTaskDatabaseService : ITodoTaskDatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task<TodoTaskModel> AddAsync(int todoListId, TodoTask taskDto, string currentUserId)
+    public Task<TodoTaskModel> AddAsync(int todoListId, TodoTask taskDto, string currentUserId)
     {
         ArgumentNullException.ThrowIfNull(taskDto);
 
-        var todoList = await this.listRepository.GetByIdAsync(todoListId);
+        return AddInternalAsync();
 
-        if (todoList == null)
+        async Task<TodoTaskModel> AddInternalAsync()
         {
-            throw new KeyNotFoundException($"TodoList with id {todoListId} not found");
-        }
+            var todoList = await this.listRepository.GetByIdAsync(todoListId);
 
-        ValidateEditPermissions(todoList, currentUserId);
-
-        var entity = this.mapper.Map<TodoTaskEntity>(taskDto);
-        entity.TodoListId = todoListId;
-        entity.Status = TaskStatus.Active;
-        entity.CreatedDate = DateTime.UtcNow;
-
-        var modelAssignedUser = (taskDto as TodoTaskModel)?.AssignedToUserId;
-        if (!string.IsNullOrWhiteSpace(modelAssignedUser))
-        {
-            var user = await this.authRepository.FindUserByEmailAsync(modelAssignedUser);
-            if (user != null)
+            if (todoList == null)
             {
-                entity.AssignedToUserId = user.Id;
+                throw new KeyNotFoundException($"TodoList with id {todoListId} not found");
             }
+
+            ValidateEditPermissions(todoList, currentUserId);
+
+            var entity = this.mapper.Map<TodoTaskEntity>(taskDto);
+            entity.TodoListId = todoListId;
+            entity.Status = TaskStatus.Active;
+            entity.CreatedDate = DateTime.UtcNow;
+
+            var modelAssignedUser = (taskDto as TodoTaskModel)?.AssignedToUserId;
+            if (!string.IsNullOrWhiteSpace(modelAssignedUser))
+            {
+                var user = await this.authRepository.FindUserByEmailAsync(modelAssignedUser);
+                if (user != null)
+                {
+                    entity.AssignedToUserId = user.Id;
+                }
+            }
+            else
+            {
+                entity.AssignedToUserId = todoList.OwnerId;
+            }
+
+            await this.taskRepository.AddAsync(entity);
+            await this.taskRepository.SaveChangesAsync();
+
+            var model = this.mapper.Map<TodoTaskModel>(entity);
+            model.CanEdit = true;
+
+            if (!string.IsNullOrEmpty(entity.AssignedToUserId))
+            {
+                var assignedUser = await this.authRepository.FindUserByIdAsync(entity.AssignedToUserId);
+                model.AssignedToUserId = assignedUser?.Email;
+            }
+
+            return model;
         }
-        else
-        {
-            entity.AssignedToUserId = todoList.OwnerId;
-        }
-
-        await this.taskRepository.AddAsync(entity);
-        await this.taskRepository.SaveChangesAsync();
-
-        var model = this.mapper.Map<TodoTaskModel>(entity);
-        model.CanEdit = true;
-
-        if (!string.IsNullOrEmpty(entity.AssignedToUserId))
-        {
-            var assignedUser = await this.authRepository.FindUserByIdAsync(entity.AssignedToUserId);
-            model.AssignedToUserId = assignedUser?.Email;
-        }
-
-        return model;
     }
 
     /// <inheritdoc/>
@@ -163,40 +168,45 @@ public class TodoTaskDatabaseService : ITodoTaskDatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task UpdateAsync(int id, TodoTask taskDto, string currentUserId)
+    public Task UpdateAsync(int id, TodoTask taskDto, string currentUserId)
     {
         ArgumentNullException.ThrowIfNull(taskDto);
 
-        var entity = await this.taskRepository.GetByIdAsync(id);
+        return UpdateInternalAsync();
 
-        if (entity == null)
+        async Task UpdateInternalAsync()
         {
-            throw new KeyNotFoundException($"TodoTask with id {id} not found");
-        }
+            var entity = await this.taskRepository.GetByIdAsync(id);
 
-        ValidateEditPermissions(entity.TodoList, currentUserId);
-
-        this.mapper.Map(taskDto, entity);
-
-        var modelAssignedUser = taskDto.AssignedToUserId;
-        if (!string.IsNullOrWhiteSpace(modelAssignedUser))
-        {
-            if (modelAssignedUser.Contains('@', StringComparison.OrdinalIgnoreCase))
+            if (entity == null)
             {
-                var user = await this.authRepository.FindUserByEmailAsync(modelAssignedUser);
-                if (user != null)
+                throw new KeyNotFoundException($"TodoTask with id {id} not found");
+            }
+
+            ValidateEditPermissions(entity.TodoList, currentUserId);
+
+            this.mapper.Map(taskDto, entity);
+
+            var modelAssignedUser = taskDto.AssignedToUserId;
+            if (!string.IsNullOrWhiteSpace(modelAssignedUser))
+            {
+                if (modelAssignedUser.Contains('@', StringComparison.OrdinalIgnoreCase))
                 {
-                    entity.AssignedToUserId = user.Id;
+                    var user = await this.authRepository.FindUserByEmailAsync(modelAssignedUser);
+                    if (user != null)
+                    {
+                        entity.AssignedToUserId = user.Id;
+                    }
                 }
             }
-        }
-        else
-        {
-            entity.AssignedToUserId = entity.TodoList.OwnerId;
-        }
+            else
+            {
+                entity.AssignedToUserId = entity.TodoList.OwnerId;
+            }
 
-        this.taskRepository.Update(entity);
-        await this.taskRepository.SaveChangesAsync();
+            this.taskRepository.Update(entity);
+            await this.taskRepository.SaveChangesAsync();
+        }
     }
 
     /// <inheritdoc/>
@@ -315,59 +325,69 @@ public class TodoTaskDatabaseService : ITodoTaskDatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task<CommentModel> AddCommentToTaskAsync(int taskId, Comment commentDto, string currentUserId)
+    public Task<CommentModel> AddCommentToTaskAsync(int taskId, Comment commentDto, string currentUserId)
     {
         ArgumentNullException.ThrowIfNull(commentDto);
 
-        var task = await this.taskRepository.GetByIdAsync(taskId);
-        if (task == null)
+        return AddCommentInternalAsync();
+
+        async Task<CommentModel> AddCommentInternalAsync()
         {
-            throw new KeyNotFoundException($"TodoTask with id {taskId} not found");
+            var task = await this.taskRepository.GetByIdAsync(taskId);
+            if (task == null)
+            {
+                throw new KeyNotFoundException($"TodoTask with id {taskId} not found");
+            }
+
+            ValidateEditPermissions(task.TodoList, currentUserId);
+
+            var commentEntity = this.mapper.Map<CommentEntity>(commentDto);
+            commentEntity.TodoTaskEntityId = taskId;
+            commentEntity.CreatedAt = DateTime.UtcNow;
+            commentEntity.UserId = currentUserId;
+
+            await this.commentRepository.AddAsync(commentEntity);
+            await this.commentRepository.SaveChangesAsync();
+
+            return this.mapper.Map<CommentModel>(commentEntity);
         }
-
-        ValidateEditPermissions(task.TodoList, currentUserId);
-
-        var commentEntity = this.mapper.Map<CommentEntity>(commentDto);
-        commentEntity.TodoTaskEntityId = taskId;
-        commentEntity.CreatedAt = DateTime.UtcNow;
-        commentEntity.UserId = currentUserId;
-
-        await this.commentRepository.AddAsync(commentEntity);
-        await this.commentRepository.SaveChangesAsync();
-
-        return this.mapper.Map<CommentModel>(commentEntity);
     }
 
     /// <inheritdoc/>
-    public async Task<CommentModel> UpdateCommentAsync(int taskId, int commentId, Comment commentDto, string currentUserId)
+    public Task<CommentModel> UpdateCommentAsync(int taskId, int commentId, Comment commentDto, string currentUserId)
     {
         ArgumentNullException.ThrowIfNull(commentDto);
 
-        var task = await this.taskRepository.GetByIdAsync(taskId);
-        if (task == null)
+        return UpdateCommentInternalAsync();
+
+        async Task<CommentModel> UpdateCommentInternalAsync()
         {
-            throw new KeyNotFoundException($"TodoTask with id {taskId} not found");
+            var task = await this.taskRepository.GetByIdAsync(taskId);
+            if (task == null)
+            {
+                throw new KeyNotFoundException($"TodoTask with id {taskId} not found");
+            }
+
+            ValidateEditPermissions(task.TodoList, currentUserId);
+
+            var commentEntity = await this.commentRepository.GetByIdAsync(commentId);
+            if (commentEntity == null || commentEntity.TodoTaskEntityId != taskId)
+            {
+                throw new KeyNotFoundException($"Comment with id {commentId} for task {taskId} not found");
+            }
+
+            if (commentEntity.UserId != currentUserId)
+            {
+                throw new UnauthorizedAccessException("You can only modify your own comments.");
+            }
+
+            commentEntity.Text = commentDto.Text;
+
+            this.commentRepository.Update(commentEntity);
+            await this.commentRepository.SaveChangesAsync();
+
+            return this.mapper.Map<CommentModel>(commentEntity);
         }
-
-        ValidateEditPermissions(task.TodoList, currentUserId);
-
-        var commentEntity = await this.commentRepository.GetByIdAsync(commentId);
-        if (commentEntity == null || commentEntity.TodoTaskEntityId != taskId)
-        {
-            throw new KeyNotFoundException($"Comment with id {commentId} for task {taskId} not found");
-        }
-
-        if (commentEntity.UserId != currentUserId)
-        {
-            throw new UnauthorizedAccessException("You can only modify your own comments.");
-        }
-
-        commentEntity.Text = commentDto.Text;
-
-        this.commentRepository.Update(commentEntity);
-        await this.commentRepository.SaveChangesAsync();
-
-        return this.mapper.Map<CommentModel>(commentEntity);
     }
 
     /// <inheritdoc/>

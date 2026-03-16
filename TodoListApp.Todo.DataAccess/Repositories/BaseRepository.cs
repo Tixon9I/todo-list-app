@@ -35,14 +35,19 @@ public class BaseRepository<TEntity> : IRepository<TEntity>
     /// </summary>
     protected DbSet<TEntity> DbSet { get; }
 
-    public virtual async Task<IEnumerable<TEntity>> GetAllAsync(PaginationParameters paginationParameters)
+    public virtual Task<IEnumerable<TEntity>> GetAllAsync(PaginationParameters paginationParameters)
     {
         ArgumentNullException.ThrowIfNull(paginationParameters);
 
-        return await this.DbSet
-            .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
-            .Take(paginationParameters.PageSize)
-            .ToListAsync();
+        return GetAllInternalAsync();
+
+        async Task<IEnumerable<TEntity>> GetAllInternalAsync()
+        {
+            return await this.DbSet
+                .Skip((paginationParameters.PageNumber - 1) * paginationParameters.PageSize)
+                .Take(paginationParameters.PageSize)
+                .ToListAsync();
+        }
     }
 
     public virtual async Task<TEntity?> GetByIdAsync(int id) => await this.DbSet.FirstOrDefaultAsync(i => i.Id == id);

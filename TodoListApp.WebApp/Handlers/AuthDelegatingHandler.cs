@@ -16,10 +16,15 @@ public class AuthDelegatingHandler : DelegatingHandler
         this.authService = authService;
     }
 
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return this.SendInternalAsync(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendInternalAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
         var context = this.httpContextAccessor.HttpContext;
         if (context == null)
         {

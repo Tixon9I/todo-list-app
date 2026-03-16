@@ -27,94 +27,119 @@ public class AuthWebApiService : IAuthWebApiService
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> RefreshTokenAsync(TokenRequestModel model)
+    public Task<AuthResultModel> RefreshTokenAsync(TokenRequestModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var json = JsonSerializer.Serialize(model);
-        using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
+        return RefreshTokenInternalAsync();
 
-        var response = await this.httpClient.PostAsync(new Uri("api/auth/refresh", UriKind.Relative), stringContent);
-
-        if (!response.IsSuccessStatusCode)
+        async Task<AuthResultModel> RefreshTokenInternalAsync()
         {
-            return new AuthResultModel { Success = false };
-        }
+            var json = JsonSerializer.Serialize(model);
+            using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<AuthResultModel>(content, this.jsonOptions) !;
-    }
+            var response = await this.httpClient.PostAsync(new Uri("api/auth/refresh", UriKind.Relative), stringContent);
 
-    /// <inheritdoc/>
-    public async Task ForgotPasswordAsync(ForgotPasswordViewModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AuthResultModel { Success = false };
+            }
 
-        var response = await this.httpClient.PostAsJsonAsync("api/auth/forgot-password", model);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await response.Content.ReadAsStringAsync();
-            throw new HttpRequestException($"Forgot password failed: {error}");
+            var content = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<AuthResultModel>(content, this.jsonOptions) !;
         }
     }
 
     /// <inheritdoc/>
-    public async Task ResetPasswordAsync(ResetPasswordViewModel model)
+    public Task ForgotPasswordAsync(ForgotPasswordViewModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var apiModel = new
-        {
-            model.Email,
-            model.Token,
-            model.NewPassword,
-        };
+        return ForgotPasswordInternalAsync();
 
-        var response = await this.httpClient.PostAsJsonAsync("api/auth/reset-password", apiModel);
-
-        if (!response.IsSuccessStatusCode)
+        async Task ForgotPasswordInternalAsync()
         {
-            var error = await response.Content.ReadAsStringAsync();
-            throw new HttpRequestException($"Reset failed: {error}");
+            var response = await this.httpClient.PostAsJsonAsync("api/auth/forgot-password", model);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                throw new HttpRequestException($"Forgot password failed: {error}");
+            }
         }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> LoginAsync(LoginModel model)
+    public Task ResetPasswordAsync(ResetPasswordViewModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var json = JsonSerializer.Serialize(model);
-        using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
+        return ResetPasswordInternalAsync();
 
-        var response = await this.httpClient.PostAsync(new Uri("api/auth/login", UriKind.Relative), stringContent);
-
-        if (!response.IsSuccessStatusCode)
+        async Task ResetPasswordInternalAsync()
         {
-            return new AuthResultModel { Success = false };
-        }
+            var apiModel = new
+            {
+                model.Email,
+                model.Token,
+                model.NewPassword,
+            };
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<AuthResultModel>(content, this.jsonOptions) !;
+            var response = await this.httpClient.PostAsJsonAsync("api/auth/reset-password", apiModel);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                throw new HttpRequestException($"Reset failed: {error}");
+            }
+        }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> RegisterAsync(RegisterModel model)
+    public Task<AuthResultModel> LoginAsync(LoginModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var json = JsonSerializer.Serialize(model);
-        using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
+        return LoginInternalAsync();
 
-        var response = await this.httpClient.PostAsync(new Uri("api/auth/register", UriKind.Relative), stringContent);
-
-        if (!response.IsSuccessStatusCode)
+        async Task<AuthResultModel> LoginInternalAsync()
         {
-            return new AuthResultModel { Success = false };
-        }
+            var json = JsonSerializer.Serialize(model);
+            using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<AuthResultModel>(content, this.jsonOptions) !;
+            var response = await this.httpClient.PostAsync(new Uri("api/auth/login", UriKind.Relative), stringContent);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AuthResultModel { Success = false };
+            }
+
+            var content = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<AuthResultModel>(content, this.jsonOptions) !;
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task<AuthResultModel> RegisterAsync(RegisterModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return RegisterInternalAsync();
+
+        async Task<AuthResultModel> RegisterInternalAsync()
+        {
+            var json = JsonSerializer.Serialize(model);
+            using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await this.httpClient.PostAsync(new Uri("api/auth/register", UriKind.Relative), stringContent);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AuthResultModel { Success = false };
+            }
+
+            var content = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<AuthResultModel>(content, this.jsonOptions) !;
+        }
     }
 }

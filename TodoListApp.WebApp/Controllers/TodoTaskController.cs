@@ -38,44 +38,49 @@ public partial class TodoTaskController : Controller
     /// <param name="parameters">Pagination parameters.</param>
     /// <returns>The index view with tasks.</returns>
     [HttpGet]
-    public async Task<IActionResult> Index(int todoListId, [FromQuery] PaginationParameters parameters)
+    public Task<IActionResult> Index(int todoListId, [FromQuery] PaginationParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        if (!this.ModelState.IsValid)
+        return IndexInternalAsync();
+
+        async Task<IActionResult> IndexInternalAsync()
         {
-            return this.View(new List<TodoTaskWebApiModel>());
-        }
-
-        this.LogGettingTasksForList(todoListId);
-
-        var tasks = await this.taskService.GetTasksByTodoListIdAsync(todoListId, parameters);
-        this.ViewBag.TodoListId = todoListId;
-
-        var listDetails = await this.listService.GetTodoListByIdAsync(todoListId);
-        this.ViewBag.CanEditList = listDetails?.CanEdit ?? false;
-        this.ViewBag.ListOwnerId = listDetails?.OwnerId;
-
-        if (listDetails != null)
-        {
-            try
+            if (!this.ModelState.IsValid)
             {
-                this.ViewBag.Collaborators = await this.listService.GetCollaboratorsAsync(todoListId);
+                return this.View(new List<TodoTaskWebApiModel>());
             }
-            catch (HttpRequestException)
+
+            this.LogGettingTasksForList(todoListId);
+
+            var tasks = await this.taskService.GetTasksByTodoListIdAsync(todoListId, parameters);
+            this.ViewBag.TodoListId = todoListId;
+
+            var listDetails = await this.listService.GetTodoListByIdAsync(todoListId);
+            this.ViewBag.CanEditList = listDetails?.CanEdit ?? false;
+            this.ViewBag.ListOwnerId = listDetails?.OwnerId;
+
+            if (listDetails != null)
+            {
+                try
+                {
+                    this.ViewBag.Collaborators = await this.listService.GetCollaboratorsAsync(todoListId);
+                }
+                catch (HttpRequestException)
+                {
+                    this.ViewBag.Collaborators = new List<CollaboratorDto>();
+                }
+            }
+            else
             {
                 this.ViewBag.Collaborators = new List<CollaboratorDto>();
             }
-        }
-        else
-        {
-            this.ViewBag.Collaborators = new List<CollaboratorDto>();
-        }
 
-        this.ViewBag.CurrentPage = parameters.PageNumber;
-        this.ViewBag.PageSize = parameters.PageSize;
+            this.ViewBag.CurrentPage = parameters.PageNumber;
+            this.ViewBag.PageSize = parameters.PageSize;
 
-        return this.View(tasks);
+            return this.View(tasks);
+        }
     }
 
     /// <summary>
@@ -86,30 +91,35 @@ public partial class TodoTaskController : Controller
     /// <param name="role">The role to assign (Editor or Viewer).</param>
     /// <returns>A redirect to the task index.</returns>
     [HttpPost]
-    public async Task<IActionResult> AddCollaborator(int todoListId, string userId, string role)
+    public Task<IActionResult> AddCollaborator(int todoListId, string userId, string role)
     {
         ArgumentNullException.ThrowIfNull(userId);
         ArgumentNullException.ThrowIfNull(role);
 
-        if (!this.ModelState.IsValid)
-        {
-            return this.BadRequest();
-        }
+        return AddCollaboratorInternalAsync();
 
-        if (!string.IsNullOrWhiteSpace(userId) && !string.IsNullOrWhiteSpace(role))
+        async Task<IActionResult> AddCollaboratorInternalAsync()
         {
-            var collaborator = new CollaboratorDto { UserId = userId, Role = role };
-            try
+            if (!this.ModelState.IsValid)
             {
-                await this.listService.AddCollaboratorAsync(todoListId, collaborator);
+                return this.BadRequest();
             }
-            catch (HttpRequestException)
-            {
-                this.TempData["Error"] = "Failed to add collaborator.";
-            }
-        }
 
-        return this.RedirectToAction(nameof(this.Index), new { todoListId });
+            if (!string.IsNullOrWhiteSpace(userId) && !string.IsNullOrWhiteSpace(role))
+            {
+                var collaborator = new CollaboratorDto { UserId = userId, Role = role };
+                try
+                {
+                    await this.listService.AddCollaboratorAsync(todoListId, collaborator);
+                }
+                catch (HttpRequestException)
+                {
+                    this.TempData["Error"] = "Failed to add collaborator.";
+                }
+            }
+
+            return this.RedirectToAction(nameof(this.Index), new { todoListId });
+        }
     }
 
     /// <summary>
@@ -119,28 +129,33 @@ public partial class TodoTaskController : Controller
     /// <param name="userId">The user identifier to remove.</param>
     /// <returns>A redirect to the task index.</returns>
     [HttpPost]
-    public async Task<IActionResult> RemoveCollaborator(int todoListId, string userId)
+    public Task<IActionResult> RemoveCollaborator(int todoListId, string userId)
     {
         ArgumentNullException.ThrowIfNull(userId);
 
-        if (!this.ModelState.IsValid)
-        {
-            return this.BadRequest();
-        }
+        return RemoveCollaboratorInternalAsync();
 
-        if (!string.IsNullOrWhiteSpace(userId))
+        async Task<IActionResult> RemoveCollaboratorInternalAsync()
         {
-            try
+            if (!this.ModelState.IsValid)
             {
-                await this.listService.RemoveCollaboratorAsync(todoListId, userId);
+                return this.BadRequest();
             }
-            catch (HttpRequestException)
-            {
-                this.TempData["Error"] = "Failed to remove collaborator.";
-            }
-        }
 
-        return this.RedirectToAction(nameof(this.Index), new { todoListId });
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                try
+                {
+                    await this.listService.RemoveCollaboratorAsync(todoListId, userId);
+                }
+                catch (HttpRequestException)
+                {
+                    this.TempData["Error"] = "Failed to remove collaborator.";
+                }
+            }
+
+            return this.RedirectToAction(nameof(this.Index), new { todoListId });
+        }
     }
 
     /// <summary>
@@ -184,29 +199,34 @@ public partial class TodoTaskController : Controller
     /// <param name="task">The task data.</param>
     /// <returns>A redirect to the task index on success, or the form view on validation failure.</returns>
     [HttpPost]
-    public async Task<IActionResult> Create(int todoListId, TodoTask task)
+    public Task<IActionResult> Create(int todoListId, TodoTask task)
     {
         ArgumentNullException.ThrowIfNull(task);
 
-        if (!this.ModelState.IsValid)
+        return CreateInternalAsync();
+
+        async Task<IActionResult> CreateInternalAsync()
         {
-            this.ViewBag.TodoListId = todoListId;
-            try
+            if (!this.ModelState.IsValid)
             {
-                this.ViewBag.Assignees = await this.listService.GetCollaboratorsAsync(todoListId);
-            }
-            catch (HttpRequestException)
-            {
-                this.ViewBag.Assignees = new List<CollaboratorDto>();
+                this.ViewBag.TodoListId = todoListId;
+                try
+                {
+                    this.ViewBag.Assignees = await this.listService.GetCollaboratorsAsync(todoListId);
+                }
+                catch (HttpRequestException)
+                {
+                    this.ViewBag.Assignees = new List<CollaboratorDto>();
+                }
+
+                return this.View(task);
             }
 
-            return this.View(task);
+            this.LogCreatingTask(todoListId);
+
+            await this.taskService.CreateTaskAsync(todoListId, task);
+            return this.RedirectToAction(nameof(this.Index), new { todoListId });
         }
-
-        this.LogCreatingTask(todoListId);
-
-        await this.taskService.CreateTaskAsync(todoListId, task);
-        return this.RedirectToAction(nameof(this.Index), new { todoListId });
     }
 
     /// <summary>
@@ -274,38 +294,43 @@ public partial class TodoTaskController : Controller
     /// <param name="task">The updated task data.</param>
     /// <returns>A redirect to the task index on success, or the form view on validation failure.</returns>
     [HttpPost]
-    public async Task<IActionResult> Edit(int id, TodoTaskWebApiModel task)
+    public Task<IActionResult> Edit(int id, TodoTaskWebApiModel task)
     {
         ArgumentNullException.ThrowIfNull(task);
 
-        var originalTask = await this.taskService.GetTaskByIdAsync(id);
+        return EditInternalAsync();
 
-        if (originalTask is { Status: TodoTaskStatus.Active } && originalTask.DueDate.Date < DateTime.Today)
+        async Task<IActionResult> EditInternalAsync()
         {
-            if (originalTask.Status != task.Status)
+            var originalTask = await this.taskService.GetTaskByIdAsync(id);
+
+            if (originalTask is { Status: TodoTaskStatus.Active } && originalTask.DueDate.Date < DateTime.Today)
             {
-                await this.taskService.ChangeTaskStatusAsync(id, task.Status);
+                if (originalTask.Status != task.Status)
+                {
+                    await this.taskService.ChangeTaskStatusAsync(id, task.Status);
+                }
+
+                return this.RedirectToAction(nameof(this.Index), new { todoListId = task.TodoListId });
             }
 
+            this.ModelState.Clear();
+            if (string.IsNullOrWhiteSpace(task.Title))
+            {
+                this.ModelState.AddModelError(nameof(task.Title), "Task Title is required.");
+            }
+
+            if (!this.ModelState.IsValid)
+            {
+                this.ViewBag.TodoListId = task.TodoListId;
+                return this.View(task);
+            }
+
+            this.LogUpdatingTask(id);
+
+            await this.taskService.UpdateTaskAsync(id, task);
             return this.RedirectToAction(nameof(this.Index), new { todoListId = task.TodoListId });
         }
-
-        this.ModelState.Clear();
-        if (string.IsNullOrWhiteSpace(task.Title))
-        {
-            this.ModelState.AddModelError(nameof(task.Title), "Task Title is required.");
-        }
-
-        if (!this.ModelState.IsValid)
-        {
-            this.ViewBag.TodoListId = task.TodoListId;
-            return this.View(task);
-        }
-
-        this.LogUpdatingTask(id);
-
-        await this.taskService.UpdateTaskAsync(id, task);
-        return this.RedirectToAction(nameof(this.Index), new { todoListId = task.TodoListId });
     }
 
     /// <summary>
@@ -357,22 +382,27 @@ public partial class TodoTaskController : Controller
     /// <param name="tagName">The tag name to add.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public async Task<IActionResult> AddTag(int taskId, string tagName)
+    public Task<IActionResult> AddTag(int taskId, string tagName)
     {
         ArgumentNullException.ThrowIfNull(tagName);
 
-        if (!this.ModelState.IsValid)
-        {
-            return this.BadRequest();
-        }
+        return AddTagInternalAsync();
 
-        if (!string.IsNullOrWhiteSpace(tagName))
+        async Task<IActionResult> AddTagInternalAsync()
         {
-            this.LogAddingTag(taskId, tagName);
-            await this.taskService.AddTagToTaskAsync(taskId, tagName);
-        }
+            if (!this.ModelState.IsValid)
+            {
+                return this.BadRequest();
+            }
 
-        return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+            if (!string.IsNullOrWhiteSpace(tagName))
+            {
+                this.LogAddingTag(taskId, tagName);
+                await this.taskService.AddTagToTaskAsync(taskId, tagName);
+            }
+
+            return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+        }
     }
 
     /// <summary>
@@ -401,23 +431,28 @@ public partial class TodoTaskController : Controller
     /// <param name="commentText">The comment text.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public async Task<IActionResult> AddComment(int taskId, string commentText)
+    public Task<IActionResult> AddComment(int taskId, string commentText)
     {
         ArgumentNullException.ThrowIfNull(commentText);
 
-        if (!this.ModelState.IsValid)
-        {
-            return this.BadRequest();
-        }
+        return AddCommentInternalAsync();
 
-        if (!string.IsNullOrWhiteSpace(commentText))
+        async Task<IActionResult> AddCommentInternalAsync()
         {
-            this.LogAddingComment(taskId);
-            var comment = new Comment { Text = commentText };
-            await this.taskService.AddCommentToTaskAsync(taskId, comment);
-        }
+            if (!this.ModelState.IsValid)
+            {
+                return this.BadRequest();
+            }
 
-        return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+            if (!string.IsNullOrWhiteSpace(commentText))
+            {
+                this.LogAddingComment(taskId);
+                var comment = new Comment { Text = commentText };
+                await this.taskService.AddCommentToTaskAsync(taskId, comment);
+            }
+
+            return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+        }
     }
 
     /// <summary>
@@ -447,23 +482,28 @@ public partial class TodoTaskController : Controller
     /// <param name="commentText">The new comment text.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public async Task<IActionResult> EditComment(int taskId, int commentId, string commentText)
+    public Task<IActionResult> EditComment(int taskId, int commentId, string commentText)
     {
         ArgumentNullException.ThrowIfNull(commentText);
 
-        if (!this.ModelState.IsValid)
-        {
-            return this.BadRequest();
-        }
+        return EditCommentInternalAsync();
 
-        if (!string.IsNullOrWhiteSpace(commentText))
+        async Task<IActionResult> EditCommentInternalAsync()
         {
-            this.LogUpdatingComment(taskId, commentId);
-            var comment = new Comment { Text = commentText };
-            await this.taskService.UpdateCommentAsync(taskId, commentId, comment);
-        }
+            if (!this.ModelState.IsValid)
+            {
+                return this.BadRequest();
+            }
 
-        return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+            if (!string.IsNullOrWhiteSpace(commentText))
+            {
+                this.LogUpdatingComment(taskId, commentId);
+                var comment = new Comment { Text = commentText };
+                await this.taskService.UpdateCommentAsync(taskId, commentId, comment);
+            }
+
+            return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+        }
     }
 
     [LoggerMessage(EventId = 201, Level = LogLevel.Information, Message = "Getting tasks for list {TodoListId}")]

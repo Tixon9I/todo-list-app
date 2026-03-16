@@ -35,28 +35,33 @@ public partial class AssignedTaskController : Controller
     /// <param name="sortBy">Optional sort option. Defaults to Default.</param>
     /// <returns>The index view with assigned tasks.</returns>
     [HttpGet]
-    public async Task<IActionResult> Index(
+    public Task<IActionResult> Index(
         [FromQuery] PaginationParameters parameters,
         [FromQuery] TodoTaskStatus? statusFilter = TodoTaskStatus.Active,
         [FromQuery] TaskSortOption? sortBy = TaskSortOption.Default)
     {
         ArgumentNullException.ThrowIfNull(parameters);
 
-        if (!this.ModelState.IsValid)
+        return IndexInternalAsync();
+
+        async Task<IActionResult> IndexInternalAsync()
         {
-            return this.View(new List<TodoTaskWebApiModel>());
+            if (!this.ModelState.IsValid)
+            {
+                return this.View(new List<TodoTaskWebApiModel>());
+            }
+
+            this.LogGettingAssignedTasks(parameters.PageNumber, parameters.PageSize);
+
+            var tasks = await this.taskService.GetAssignedTasksAsync(parameters, statusFilter, sortBy);
+
+            this.ViewBag.CurrentStatus = statusFilter;
+            this.ViewBag.CurrentSort = sortBy;
+            this.ViewBag.CurrentPage = parameters.PageNumber;
+            this.ViewBag.PageSize = parameters.PageSize;
+
+            return this.View(tasks);
         }
-
-        this.LogGettingAssignedTasks(parameters.PageNumber, parameters.PageSize);
-
-        var tasks = await this.taskService.GetAssignedTasksAsync(parameters, statusFilter, sortBy);
-
-        this.ViewBag.CurrentStatus = statusFilter;
-        this.ViewBag.CurrentSort = sortBy;
-        this.ViewBag.CurrentPage = parameters.PageNumber;
-        this.ViewBag.PageSize = parameters.PageSize;
-
-        return this.View(tasks);
     }
 
     /// <summary>

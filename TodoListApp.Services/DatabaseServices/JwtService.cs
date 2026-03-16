@@ -40,77 +40,113 @@ public class JwtService : IJwtService
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> GenerateTokensAsync(IdentityUser user)
+    public Task<AuthResultModel> GenerateTokensAsync(IdentityUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        var jwtTokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(this.configuration["JwtSettings:SecurityKey"] !);
+        return GenerateTokensInternalAsync();
 
-        var jti = Guid.NewGuid().ToString();
-
-        var tokenDescriptor = new SecurityTokenDescriptor
+        async Task<AuthResultModel> GenerateTokensInternalAsync()
         {
-            Subject = new ClaimsIdentity(new[]
+            var jwtTokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(this.configuration["JwtSettings:SecurityKey"] !);
+
+            var jti = Guid.NewGuid().ToString();
+
+            var tokenDescriptor = new SecurityTokenDescriptor
             {
-                new Claim("Id", user.Id),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email!),
-                new Claim(JwtRegisteredClaimNames.Sub, user.Email!),
-                new Claim(JwtRegisteredClaimNames.Jti, jti),
-            }),
+                Subject = new ClaimsIdentity(new[]
+                {
+                    new Claim("Id", user.Id),
+                    new Claim(JwtRegisteredClaimNames.Email, user.Email!),
+                    new Claim(JwtRegisteredClaimNames.Sub, user.Email!),
+                    new Claim(JwtRegisteredClaimNames.Jti, jti),
+                }),
 
-            Expires = DateTime.UtcNow.AddMinutes(Convert.ToDouble(this.configuration["JwtSettings:ExpiryInMinutes"], CultureInfo.InvariantCulture)),
-            Issuer = this.configuration["JwtSettings:Issuer"],
-            Audience = this.configuration["JwtSettings:Audience"],
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature),
-        };
+                Expires = DateTime.UtcNow.AddMinutes(Convert.ToDouble(this.configuration["JwtSettings:ExpiryInMinutes"], CultureInfo.InvariantCulture)),
+                Issuer = this.configuration["JwtSettings:Issuer"],
+                Audience = this.configuration["JwtSettings:Audience"],
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature),
+            };
 
-        var token = jwtTokenHandler.CreateToken(tokenDescriptor);
-        var jwtToken = jwtTokenHandler.WriteToken(token);
+            var token = jwtTokenHandler.CreateToken(tokenDescriptor);
+            var jwtToken = jwtTokenHandler.WriteToken(token);
 
-        var refreshToken = new RefreshTokenEntity
-        {
-            JwtId = jti,
-            IsUsed = false,
-            IsRevoked = false,
-            UserId = user.Id,
-            AddedDate = DateTime.UtcNow,
-            ExpiryDate = DateTime.UtcNow.AddDays(7),
-            Token = GenerateRandomString(32),
-        };
+            var refreshToken = new RefreshTokenEntity
+            {
+                JwtId = jti,
+                IsUsed = false,
+                IsRevoked = false,
+                UserId = user.Id,
+                AddedDate = DateTime.UtcNow,
+                ExpiryDate = DateTime.UtcNow.AddDays(7),
+                Token = GenerateRandomString(32),
+            };
 
-        await this.authRepository.AddRefreshTokenAsync(refreshToken);
+            await this.authRepository.AddRefreshTokenAsync(refreshToken);
 
-        return new AuthResultModel
-        {
-            AccessToken = jwtToken,
-            RefreshToken = refreshToken.Token,
-            Success = true,
-        };
+            return new AuthResultModel
+            {
+                AccessToken = jwtToken,
+                RefreshToken = refreshToken.Token,
+                Success = true,
+            };
+        }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> RefreshTokenAsync(TokenRequestModel model)
+    public Task<AuthResultModel> RefreshTokenAsync(TokenRequestModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var jwtTokenHandler = new JwtSecurityTokenHandler();
+        return RefreshTokenInternalAsync();
+
+        async Task<AuthResultModel> RefreshTokenInternalAsync()
+        {
+            var jwtTokenHandler = new JwtSecurityTokenHandler();
 
 #pragma warning disable CA5404
-        var validationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = this.tokenValidationParameters.ValidateIssuer,
-            ValidateAudience = this.tokenValidationParameters.ValidateAudience,
-            ValidateIssuerSigningKey = this.tokenValidationParameters.ValidateIssuerSigningKey,
-            ValidIssuer = this.tokenValidationParameters.ValidIssuer,
-            ValidAudience = this.tokenValidationParameters.ValidAudience,
-            IssuerSigningKey = this.tokenValidationParameters.IssuerSigningKey,
-            ValidateLifetime = false,
-        };
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = this.tokenValidationParameters.ValidateIssuer,
+                ValidateAudience = this.tokenValidationParameters.ValidateAudience,
+                ValidateIssuerSigningKey = this.tokenValidationParameters.ValidateIssuerSigningKey,
+                ValidIssuer = this.tokenValidationParameters.ValidIssuer,
+                ValidAudience = this.tokenValidationParameters.ValidAudience,
+                IssuerSigningKey = this.tokenValidationParameters.IssuerSigningKey,
+                ValidateLifetime = false,
+            };
 #pragma warning restore CA5404
 
-        var validationResult = await jwtTokenHandler.ValidateTokenAsync(model.AccessToken, validationParameters);
+            var validationResult = await jwtTokenHandler.ValidateTokenAsync(model.AccessToken, validationParameters);
 
+            EnsureTokenIsValid(validationResult);
+            var jti = ExtractJti(validationResult);
+
+            var storedTokenData = await this.authRepository.GetRefreshTokenAsync(model.RefreshToken);
+            var storedToken = ValidateAndGetStoredRefreshToken(storedTokenData);
+
+            if (storedToken.JwtId != jti)
+            {
+                throw new ArgumentException("Refresh token does not match the provided JWT.");
+            }
+
+            storedToken.IsUsed = true;
+            await this.authRepository.UpdateRefreshTokenAsync(storedToken);
+
+            var email = ExtractEmail(validationResult);
+            var user = await this.authRepository.FindUserByEmailAsync(email);
+            if (user == null)
+            {
+                throw new KeyNotFoundException("User associated with this token no longer exists.");
+            }
+
+            return await this.GenerateTokensAsync(user);
+        }
+    }
+
+    private static void EnsureTokenIsValid(TokenValidationResult validationResult)
+    {
         if (!validationResult.IsValid)
         {
             throw new ArgumentException("Invalid token signature or payload.");
@@ -121,15 +157,36 @@ public class JwtService : IJwtService
         {
             throw new ArgumentException("Invalid token format.");
         }
+    }
 
+    private static string ExtractJti(TokenValidationResult validationResult)
+    {
         var jti = validationResult.ClaimsIdentity.FindFirst(JwtRegisteredClaimNames.Jti)?.Value ??
                   validationResult.ClaimsIdentity.FindFirst("jti")?.Value;
+
         if (string.IsNullOrEmpty(jti))
         {
             throw new ArgumentException("Invalid token claims.");
         }
 
-        var storedToken = await this.authRepository.GetRefreshTokenAsync(model.RefreshToken);
+        return jti;
+    }
+
+    private static string ExtractEmail(TokenValidationResult validationResult)
+    {
+        var email = validationResult.ClaimsIdentity.FindFirst(JwtRegisteredClaimNames.Email)?.Value ??
+                    validationResult.ClaimsIdentity.FindFirst(ClaimTypes.Email)?.Value;
+
+        if (string.IsNullOrEmpty(email))
+        {
+            throw new ArgumentException("Token does not contain an email claim.");
+        }
+
+        return email;
+    }
+
+    private static RefreshTokenEntity ValidateAndGetStoredRefreshToken(RefreshTokenEntity? storedToken)
+    {
         if (storedToken == null)
         {
             throw new KeyNotFoundException("Refresh token does not exist.");
@@ -150,29 +207,7 @@ public class JwtService : IJwtService
             throw new ArgumentException("Refresh token has been revoked.");
         }
 
-        if (storedToken.JwtId != jti)
-        {
-            throw new ArgumentException("Refresh token does not match the provided JWT.");
-        }
-
-        storedToken.IsUsed = true;
-        await this.authRepository.UpdateRefreshTokenAsync(storedToken);
-
-        var email = validationResult.ClaimsIdentity.FindFirst(JwtRegisteredClaimNames.Email)?.Value ??
-                    validationResult.ClaimsIdentity.FindFirst(ClaimTypes.Email)?.Value;
-
-        if (string.IsNullOrEmpty(email))
-        {
-            throw new ArgumentException("Token does not contain an email claim.");
-        }
-
-        var user = await this.authRepository.FindUserByEmailAsync(email);
-        if (user == null)
-        {
-            throw new KeyNotFoundException("User associated with this token no longer exists.");
-        }
-
-        return await this.GenerateTokensAsync(user);
+        return storedToken;
     }
 
     private static string GenerateRandomString(int length)

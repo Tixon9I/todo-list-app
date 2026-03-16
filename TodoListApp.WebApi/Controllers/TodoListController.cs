@@ -58,20 +58,26 @@ public partial class TodoListController : ControllerBase
     /// <param name="pagination">Pagination parameters.</param>
     /// <returns>A paginated collection of to-do lists.</returns>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<TodoListModel>>> GetAll(
+    public Task<ActionResult<IEnumerable<TodoListModel>>> GetAll(
         [FromQuery] PaginationParameters pagination)
     {
         ArgumentNullException.ThrowIfNull(pagination);
-        var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
-        pagination.PageNumber = validPageNumber;
-        pagination.PageSize = validPageSize;
 
-        this.LogGettingAllTodoLists(validPageNumber, validPageSize);
+        return GetAllInternalAsync();
 
-        var currentUserId = this.GetCurrentUserId();
+        async Task<ActionResult<IEnumerable<TodoListModel>>> GetAllInternalAsync()
+        {
+            var (validPageNumber, validPageSize) = PaginationHelper.GetValidPagination(pagination.PageNumber, pagination.PageSize);
+            pagination.PageNumber = validPageNumber;
+            pagination.PageSize = validPageSize;
 
-        var lists = await this.todoListService.GetAllAsync(currentUserId, pagination);
-        return this.Ok(lists);
+            this.LogGettingAllTodoLists(validPageNumber, validPageSize);
+
+            var currentUserId = this.GetCurrentUserId();
+
+            var lists = await this.todoListService.GetAllAsync(currentUserId, pagination);
+            return this.Ok(lists);
+        }
     }
 
     /// <summary>
@@ -166,28 +172,33 @@ public partial class TodoListController : ControllerBase
     /// <param name="collaboratorDto">The collaborator data with email and role.</param>
     /// <returns>No content on success.</returns>
     [HttpPost("{id}/collaborators")]
-    public async Task<IActionResult> AddCollaborator(int id, [FromBody] CollaboratorDto collaboratorDto)
+    public Task<IActionResult> AddCollaborator(int id, [FromBody] CollaboratorDto collaboratorDto)
     {
         ArgumentNullException.ThrowIfNull(collaboratorDto);
 
-        if (!this.ModelState.IsValid)
+        return AddCollaboratorInternalAsync();
+
+        async Task<IActionResult> AddCollaboratorInternalAsync()
         {
-            return this.BadRequest(this.ModelState);
+            if (!this.ModelState.IsValid)
+            {
+                return this.BadRequest(this.ModelState);
+            }
+
+            var currentUserId = this.GetCurrentUserId();
+
+            var targetUser = await this.authRepository.FindUserByEmailAsync(collaboratorDto.UserId);
+            if (targetUser == null)
+            {
+                return this.NotFound(new { message = "User with this email not found." });
+            }
+
+            collaboratorDto.UserId = targetUser.Id;
+
+            await this.todoListService.AddCollaboratorAsync(id, collaboratorDto, currentUserId);
+
+            return this.NoContent();
         }
-
-        var currentUserId = this.GetCurrentUserId();
-
-        var targetUser = await this.authRepository.FindUserByEmailAsync(collaboratorDto.UserId);
-        if (targetUser == null)
-        {
-            return this.NotFound(new { message = "User with this email not found." });
-        }
-
-        collaboratorDto.UserId = targetUser.Id;
-
-        await this.todoListService.AddCollaboratorAsync(id, collaboratorDto, currentUserId);
-
-        return this.NoContent();
     }
 
     /// <summary>

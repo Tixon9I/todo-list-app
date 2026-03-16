@@ -32,104 +32,125 @@ public class AuthService : IAuthService
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> RegisterAsync(RegisterModel model)
+    public Task<AuthResultModel> RegisterAsync(RegisterModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var existingUser = await this.authRepository.FindUserByEmailAsync(model.Email);
-        if (existingUser != null)
+        return RegisterInternalAsync();
+
+        async Task<AuthResultModel> RegisterInternalAsync()
         {
-            throw new ArgumentException("User with this email already exists.");
+            var existingUser = await this.authRepository.FindUserByEmailAsync(model.Email);
+            if (existingUser != null)
+            {
+                throw new ArgumentException("User with this email already exists.");
+            }
+
+            var newUser = new IdentityUser
+            {
+                Email = model.Email,
+                UserName = model.Email,
+            };
+
+            var isCreated = await this.authRepository.RegisterUserAsync(newUser, model.Password);
+            if (!isCreated.Succeeded)
+            {
+                throw new ArgumentException(string.Join(", ", isCreated.Errors.Select(e => e.Description)));
+            }
+
+            return await this.jwtService.GenerateTokensAsync(newUser);
         }
-
-        var newUser = new IdentityUser
-        {
-            Email = model.Email,
-            UserName = model.Email,
-        };
-
-        var isCreated = await this.authRepository.RegisterUserAsync(newUser, model.Password);
-        if (!isCreated.Succeeded)
-        {
-            throw new ArgumentException(string.Join(", ", isCreated.Errors.Select(e => e.Description)));
-        }
-
-        return await this.jwtService.GenerateTokensAsync(newUser);
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> LoginAsync(LoginModel model)
+    public Task<AuthResultModel> LoginAsync(LoginModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var user = await this.authRepository.FindUserByEmailAsync(model.Email);
-        if (user == null)
-        {
-            throw new KeyNotFoundException("Invalid email or password.");
-        }
+        return LoginInternalAsync();
 
-        var isPasswordValid = await this.authRepository.CheckPasswordAsync(user, model.Password);
-        if (!isPasswordValid)
+        async Task<AuthResultModel> LoginInternalAsync()
         {
-            throw new ArgumentException("Invalid email or password.");
-        }
+            var user = await this.authRepository.FindUserByEmailAsync(model.Email);
+            if (user == null)
+            {
+                throw new KeyNotFoundException("Invalid email or password.");
+            }
 
-        return await this.jwtService.GenerateTokensAsync(user);
+            var isPasswordValid = await this.authRepository.CheckPasswordAsync(user, model.Password);
+            if (!isPasswordValid)
+            {
+                throw new ArgumentException("Invalid email or password.");
+            }
+
+            return await this.jwtService.GenerateTokensAsync(user);
+        }
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResultModel> RefreshTokenAsync(TokenRequestModel model)
+    public Task<AuthResultModel> RefreshTokenAsync(TokenRequestModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return await this.jwtService.RefreshTokenAsync(model);
+
+        return this.jwtService.RefreshTokenAsync(model);
     }
 
     /// <inheritdoc/>
-    public async Task ForgotPasswordAsync(ForgotPasswordModel model, Uri resetLinkBaseUrl)
+    public Task ForgotPasswordAsync(ForgotPasswordModel model, Uri resetLinkBaseUrl)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var user = await this.authRepository.FindUserByEmailAsync(model.Email);
+        return ForgotPasswordInternalAsync();
 
-        if (user == null)
+        async Task ForgotPasswordInternalAsync()
         {
-            return;
+            var user = await this.authRepository.FindUserByEmailAsync(model.Email);
+
+            if (user == null)
+            {
+                return;
+            }
+
+            var token = await this.authRepository.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = Uri.EscapeDataString(token);
+
+            var resetLink = $"{resetLinkBaseUrl}?email={model.Email}&token={encodedToken}";
+
+            var emailBody = $@"
+                <div style='font-family: Arial, sans-serif; padding: 20px;'>
+                    <h2>Password Reset Request</h2>
+                    <p>You requested a password reset for your TodoManager account.</p>
+                    <p>Please click the button below to set a new password:</p>
+                    <a href='{resetLink}' style='display: inline-block; padding: 10px 20px; color: white; background-color: #0d6efd; text-decoration: none; border-radius: 5px;'>Reset Password</a>
+                    <p style='margin-top: 20px; font-size: 12px; color: #6c757d;'>If you did not request this, please ignore this email.</p>
+                </div>";
+
+            await this.emailService.SendEmailAsync(model.Email, "Reset Your TodoManager Password", emailBody);
         }
-
-        var token = await this.authRepository.GeneratePasswordResetTokenAsync(user);
-        var encodedToken = Uri.EscapeDataString(token);
-
-        var resetLink = $"{resetLinkBaseUrl}?email={model.Email}&token={encodedToken}";
-
-        var emailBody = $@"
-            <div style='font-family: Arial, sans-serif; padding: 20px;'>
-                <h2>Password Reset Request</h2>
-                <p>You requested a password reset for your TodoManager account.</p>
-                <p>Please click the button below to set a new password:</p>
-                <a href='{resetLink}' style='display: inline-block; padding: 10px 20px; color: white; background-color: #0d6efd; text-decoration: none; border-radius: 5px;'>Reset Password</a>
-                <p style='margin-top: 20px; font-size: 12px; color: #6c757d;'>If you did not request this, please ignore this email.</p>
-            </div>";
-
-        await this.emailService.SendEmailAsync(model.Email, "Reset Your TodoManager Password", emailBody);
     }
 
     /// <inheritdoc/>
-    public async Task ResetPasswordAsync(ResetPasswordModel model)
+    public Task ResetPasswordAsync(ResetPasswordModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var user = await this.authRepository.FindUserByEmailAsync(model.Email);
-        if (user == null)
-        {
-            throw new ArgumentException("Invalid request.");
-        }
+        return ResetPasswordInternalAsync();
 
-        var decodedToken = Uri.UnescapeDataString(model.Token);
-        var result = await this.authRepository.ResetPasswordAsync(user, decodedToken, model.NewPassword);
-
-        if (!result.Succeeded)
+        async Task ResetPasswordInternalAsync()
         {
-            throw new ArgumentException(string.Join(", ", result.Errors.Select(e => e.Description)));
+            var user = await this.authRepository.FindUserByEmailAsync(model.Email);
+            if (user == null)
+            {
+                throw new ArgumentException("Invalid request.");
+            }
+
+            var decodedToken = Uri.UnescapeDataString(model.Token);
+            var result = await this.authRepository.ResetPasswordAsync(user, decodedToken, model.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                throw new ArgumentException(string.Join(", ", result.Errors.Select(e => e.Description)));
+            }
         }
     }
 }
