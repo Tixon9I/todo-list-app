@@ -70,7 +70,7 @@ public class TodoTaskDatabaseService : ITodoTaskDatabaseService
             entity.Status = TaskStatus.Active;
             entity.CreatedDate = DateTime.UtcNow;
 
-            var modelAssignedUser = (taskDto as TodoTaskModel)?.AssignedToUserId;
+            var modelAssignedUser = taskDto.AssignedToUserId;
             if (!string.IsNullOrWhiteSpace(modelAssignedUser))
             {
                 var user = await this.authRepository.FindUserByEmailAsync(modelAssignedUser);

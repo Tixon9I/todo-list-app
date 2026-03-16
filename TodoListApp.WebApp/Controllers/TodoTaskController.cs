@@ -236,7 +236,7 @@ public partial class TodoTaskController : Controller
     /// <param name="returnUrl">Optional return URL for the back button.</param>
     /// <returns>The details view.</returns>
     [HttpGet]
-    public async Task<IActionResult> Details(int id, Uri? returnUrl = null)
+    public async Task<IActionResult> Details(int id, string? returnUrl = null)
     {
         if (!this.ModelState.IsValid)
         {
@@ -320,6 +320,11 @@ public partial class TodoTaskController : Controller
                 this.ModelState.AddModelError(nameof(task.Title), "Task Title is required.");
             }
 
+            if (task.DueDate.Date <= DateTime.Today)
+            {
+                this.ModelState.AddModelError(nameof(task.DueDate), "The due date cannot be in the past.");
+            }
+
             if (!this.ModelState.IsValid)
             {
                 this.ViewBag.TodoListId = task.TodoListId;
@@ -382,7 +387,7 @@ public partial class TodoTaskController : Controller
     /// <param name="tagName">The tag name to add.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public Task<IActionResult> AddTag(int taskId, string tagName)
+    public Task<IActionResult> AddTag(int taskId, string tagName, string? returnUrl = null)
     {
         ArgumentNullException.ThrowIfNull(tagName);
 
@@ -401,7 +406,7 @@ public partial class TodoTaskController : Controller
                 await this.taskService.AddTagToTaskAsync(taskId, tagName);
             }
 
-            return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+            return this.RedirectToAction(nameof(this.Details), new { id = taskId, returnUrl = returnUrl });
         }
     }
 
@@ -412,7 +417,7 @@ public partial class TodoTaskController : Controller
     /// <param name="tagId">The tag identifier to remove.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public async Task<IActionResult> RemoveTag(int taskId, int tagId)
+    public async Task<IActionResult> RemoveTag(int taskId, int tagId, string? returnUrl = null)
     {
         if (!this.ModelState.IsValid)
         {
@@ -421,7 +426,7 @@ public partial class TodoTaskController : Controller
 
         this.LogRemovingTag(taskId, tagId);
         await this.taskService.RemoveTagFromTaskAsync(taskId, tagId);
-        return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+        return this.RedirectToAction(nameof(this.Details), new { id = taskId, returnUrl = returnUrl });
     }
 
     /// <summary>
@@ -431,7 +436,7 @@ public partial class TodoTaskController : Controller
     /// <param name="commentText">The comment text.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public Task<IActionResult> AddComment(int taskId, string commentText)
+    public Task<IActionResult> AddComment(int taskId, string commentText, string? returnUrl = null)
     {
         ArgumentNullException.ThrowIfNull(commentText);
 
@@ -451,7 +456,7 @@ public partial class TodoTaskController : Controller
                 await this.taskService.AddCommentToTaskAsync(taskId, comment);
             }
 
-            return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+            return this.RedirectToAction(nameof(this.Details), new { id = taskId, returnUrl = returnUrl });
         }
     }
 
@@ -462,7 +467,7 @@ public partial class TodoTaskController : Controller
     /// <param name="commentId">The comment identifier.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public async Task<IActionResult> DeleteComment(int taskId, int commentId)
+    public async Task<IActionResult> DeleteComment(int taskId, int commentId, string? returnUrl = null)
     {
         if (!this.ModelState.IsValid)
         {
@@ -471,7 +476,7 @@ public partial class TodoTaskController : Controller
 
         this.LogDeletingComment(taskId, commentId);
         await this.taskService.DeleteCommentAsync(taskId, commentId);
-        return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+        return this.RedirectToAction(nameof(this.Details), new { id = taskId, returnUrl = returnUrl });
     }
 
     /// <summary>
@@ -482,7 +487,7 @@ public partial class TodoTaskController : Controller
     /// <param name="commentText">The new comment text.</param>
     /// <returns>A redirect to the task details page.</returns>
     [HttpPost]
-    public Task<IActionResult> EditComment(int taskId, int commentId, string commentText)
+    public Task<IActionResult> EditComment(int taskId, int commentId, string commentText, string? returnUrl = null)
     {
         ArgumentNullException.ThrowIfNull(commentText);
 
@@ -502,7 +507,7 @@ public partial class TodoTaskController : Controller
                 await this.taskService.UpdateCommentAsync(taskId, commentId, comment);
             }
 
-            return this.RedirectToAction(nameof(this.Details), new { id = taskId });
+            return this.RedirectToAction(nameof(this.Details), new { id = taskId, returnUrl = returnUrl });
         }
     }
 

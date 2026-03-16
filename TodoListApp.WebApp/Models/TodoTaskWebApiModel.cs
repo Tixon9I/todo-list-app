@@ -33,10 +33,10 @@ public class TodoTaskWebApiModel : TodoTask
     /// <summary>
     /// Gets the collection of comments on this task.
     /// </summary>
-    public ICollection<CommentModel> Comments { get; } = new List<CommentModel>();
+    public ICollection<CommentModel> Comments { get; set; } = new List<CommentModel>();
 
     /// <summary>
     /// Gets the collection of tags associated with this task.
     /// </summary>
-    public ICollection<TagModel> Tags { get; } = new List<TagModel>();
+    public ICollection<TagModel> Tags { get; set; } = new List<TagModel>();
 }

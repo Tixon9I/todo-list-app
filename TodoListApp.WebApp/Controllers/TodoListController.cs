@@ -128,7 +128,7 @@ public partial class TodoListController : Controller
     /// <param name="todoList">The updated to-do list data.</param>
     /// <returns>A redirect to the index on success, or the form view on validation failure.</returns>
     [HttpPost]
-    public Task<IActionResult> Edit(int id, TodoList todoList)
+    public Task<IActionResult> Edit(int id, TodoListWebApiModel todoList)
     {
         ArgumentNullException.ThrowIfNull(todoList);
 

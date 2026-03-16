@@ -6,7 +6,7 @@
 
 <div class="container mt-4">
     <div class="mb-3">
-        @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl))
+        @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl?.ToString()))
         {
             <a href="@ViewBag.ReturnUrl" class="btn btn-sm btn-outline-secondary mb-2">
                 <i class="bi bi-arrow-left"></i> Back
@@ -82,6 +82,10 @@
                     {
                         <form asp-action="AddComment" method="post" class="mb-4">
                             <input type="hidden" name="taskId" value="@Model.Id" />
+                            @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl?.ToString()))
+                            {
+                                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                            }
                             <div class="form-floating mb-2">
                                 <textarea name="commentText" class="form-control" placeholder="Leave a comment here" id="floatingTextarea2" style="height: 80px" required></textarea>
                                 <label for="floatingTextarea2" class="text-muted">Write your comment...</label>
@@ -141,6 +145,10 @@
                                                             <form asp-action="DeleteComment" method="post" class="m-0">
                                                                 <input type="hidden" name="taskId" value="@Model.Id" />
                                                                 <input type="hidden" name="commentId" value="@comment.Id" />
+                                                                @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl?.ToString()))
+                                                                {
+                                                                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                                                                }
                                                                 <button type="submit" class="btn btn-danger px-4">Delete</button>
                                                             </form>
                                                         </div>
@@ -152,6 +160,10 @@
                                                 <form asp-action="EditComment" method="post" class="p-3 bg-white rounded border shadow-sm">
                                                     <input type="hidden" name="taskId" value="@Model.Id" />
                                                     <input type="hidden" name="commentId" value="@comment.Id" />
+                                                    @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl?.ToString()))
+                                                    {
+                                                        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                                                    }
                                                     <div class="mb-2">
                                                         <input type="text" name="commentText" class="form-control" value="@comment.Text" required />
                                                     </div>
@@ -186,6 +198,10 @@
                     {
                         <form asp-action="AddTag" method="post" class="mb-4">
                             <input type="hidden" name="taskId" value="@Model.Id" />
+                            @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl?.ToString()))
+                            {
+                                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                            }
                             <div class="input-group input-group-sm">
                                 <input type="text" name="tagName" class="form-control" placeholder="Add new tag..." required />
                                 <button type="submit" class="btn btn-primary">Add</button>
@@ -209,6 +225,10 @@
                                         <form asp-action="RemoveTag" method="post" class="m-0 d-inline">
                                             <input type="hidden" name="taskId" value="@Model.Id" />
                                             <input type="hidden" name="tagId" value="@tag.Id" />
+                                            @if (!string.IsNullOrEmpty(ViewBag.ReturnUrl?.ToString()))
+                                            {
+                                                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                                            }
                                             <button type="submit" class="btn-close btn-close-white ms-1" style="font-size: 0.45rem;" aria-label="Remove"></button>
                                         </form>
                                     }
